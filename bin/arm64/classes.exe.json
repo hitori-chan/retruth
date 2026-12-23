@@ -70,7 +70,12 @@
  "imports": {},
  "mem": {},
  "stops": ["__cxa_pure_virtual"],
- "strings": {},
+ "strings": {
+  "4Deep": 2098184,
+  "5Shape": 2098240,
+  "6Square": 2098216,
+  "N2io3LogIiEE": 2098104
+ },
  "stubs": [],
  "switch": {},
  "text": [2163816, 2164308],

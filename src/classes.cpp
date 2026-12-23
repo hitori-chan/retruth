@@ -13,6 +13,11 @@ typedef unsigned int u32;
 #define N __attribute__((noinline))
 
 // what a typeinfo's own vtable pointer points to, from the C++ runtime
+#ifdef _MSC_VER
+extern "C" N int _purecall() { for (;;) __asm__ volatile(""); }
+extern "C" extern int (*const type_info_vftable)() __asm__("??_7type_info@@6B@");
+int (*const type_info_vftable)() = _purecall;
+#else
 extern "C" N void __cxa_pure_virtual() { for (;;) __asm__ volatile(""); }
 namespace __cxxabiv1 {
 struct __class_type_info { virtual void a(); };
@@ -22,6 +27,7 @@ void __class_type_info::a() {}
 void __si_class_type_info::a() {}
 void __vmi_class_type_info::a() {}
 } // namespace __cxxabiv1
+#endif
 
 volatile u32 sink;
 extern "C" N u32 note(u32 what) { sink = what; return what; }

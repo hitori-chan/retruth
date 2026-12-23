@@ -64,6 +64,51 @@
    ]
   ]
  },
+ "windows": {
+  "targets": {
+   "win64": [
+    "--target=x86_64-pc-windows-msvc",
+    "-funwind-tables"
+   ],
+   "win32": [
+    "--target=i686-pc-windows-msvc"
+   ],
+   "winarm64": [
+    "--target=aarch64-pc-windows-msvc",
+    "-funwind-tables",
+    "-mllvm",
+    "-aarch64-min-jump-table-entries=4"
+   ]
+  },
+  "kinds": {
+   "dll": [
+    [
+     "-DIMPORTS"
+    ],
+    [
+     "/dll",
+     "/noentry",
+     "/export:start"
+    ]
+   ],
+   "exe": [
+    [
+     "-U__PIC__"
+    ],
+    [
+     "/entry:start",
+     "/subsystem:console"
+    ]
+   ]
+  },
+  "linker": [
+   "/nologo",
+   "/nodefaultlib",
+   "/debug:none",
+   "/opt:noref,noicf",
+   "/Brepro"
+  ]
+ },
  "rust": {
   "compiler": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "flags": [
@@ -164,6 +209,27 @@
   "x64/strings.so": "b4bcf3c98622400e382f633fe6d5f42bcc1d9dc220a7387fd2079397f2c52048",
   "x64/strings.exe": "a0cc89579827b4f61dd5d09cccb7f4027494500a6906309ef2ea89e41cafbccd",
   "arm64/strings.so": "0111cd8153d24f8affb5b99ee74551824a30e9b856e0a55dc56c355ff413ea43",
-  "arm64/strings.exe": "a7497e895473043a41d52ffc2f2ba3aec6af82d51b99de86fc37bc92d208ac10"
+  "arm64/strings.exe": "a7497e895473043a41d52ffc2f2ba3aec6af82d51b99de86fc37bc92d208ac10",
+  "win64/classes.dll": "20609e817579882df68654845f9cd527c2a83584c723bd495ff76028cb77d88d",
+  "win64/classes.exe": "b1a1b306743ee9738c70cc9a3dc8d0cf3e0913a12335a734e85d13a0f8c2fd21",
+  "win32/classes.dll": "26e0b09c7d83e05c5d1e0ef883db0acb71d5cd43b3a4b36f5f883014a0b8dcef",
+  "win32/classes.exe": "ca0baf08f5187a36ce7b7bfe941dee42aaadc4cc82474878a66e1a35354e5895",
+  "winarm64/classes.dll": "2a8b3e0eb794a6142a73b79749741cf58390d0c514dc40e1b42b2a2b4935194e",
+  "winarm64/classes.exe": "a9fa44942607cbcaad6805b6ca86be591baa8e7edb143a45e2e60c2e09e34a16",
+  "win64/ends.dll": "91f038f3fc9db9439d4cf8e91f36f8f4fdb295cc4548689f24450155b62a3ffa",
+  "win64/ends.exe": "e3cf31626bbadea210105226595af3ac698d53f5eba0463e723b041b1a376653",
+  "win32/ends.dll": "beae67a2adaa68d7c64902a192e0d265135094552829d59f840d32e3f31b2498",
+  "win32/ends.exe": "4f05b66066e486d91f5ac134c1c6cac4d3c70341f154846d212c1e84ab1b2ec6",
+  "winarm64/ends.dll": "c056b1e6f4a18ad997d94d3744f7dc2060dbe6cc603158cc8c10ae340212beef",
+  "winarm64/ends.exe": "37c90f60cb043f9b873e78e2f968ca5ca2cf2d604e656b08ab34bc547d2deeb6",
+  "win64/library.dll": "b49b87e83d087e8a4592a97f1355c17d7bcc8e76e9213cb5bcb976938fe852e6",
+  "win64/library.exe": "a87cfeb88f75fc58b310fda5cabb0fcac6b01db0998137eeb22bc9129ce5a80b",
+  "win32/library.dll": "42427ea7ef6141f7353241f28c56654c42cab51fdcddd976545349913eb9f115",
+  "win32/library.exe": "e281d0aea1c686f122849f9df91eb6a42f86320e4b1c58b63d4bba9522b1f741",
+  "winarm64/library.dll": "66e776093c9807c83cb3312e2959c1212a1c70902a187f5efd3088063cbd84e2",
+  "winarm64/library.exe": "4c6eb20f3dcb6bcdb68463b28cafc3c0c9d964197d35f0bae1612b5ac5f7571b",
+  "win64/offsets.exe": "6a335002eff4fb574f6139a7edd96caf264c17da4a2b8e3e9b8976a1684d3e68",
+  "win32/offsets.exe": "f347b9a193aad8a4b776255b22e9d7269f420d58e5d46f1bda79bef86af004fb",
+  "winarm64/offsets.exe": "fcd19faeb0e83630986108ea6a8ee0fc904d1ef3f9ed2959c2523bb64ccc43a6"
  }
 }

@@ -5,6 +5,9 @@
 typedef unsigned char u8; typedef unsigned short u16; typedef unsigned int u32; typedef unsigned long long u64;
 #define AT(p, n, T) (*(T volatile *)((char *)(p) + (n)))
 void *g_root; void *g_tab[8];
+#ifdef _WIN32
+int _fltused; // what Microsoft's linker wants of a program with floating point
+#endif
 #ifdef __PIC__
 extern void *get(int); extern void put(void *);
 #else

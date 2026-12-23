@@ -4,12 +4,18 @@ typedef unsigned int u32;
 #define N __attribute__((noinline))
 #define HIDDEN __attribute__((visibility("hidden")))
 
-#ifdef __PIC__ // imports: nothing in the file says which returns
-extern __attribute__((noreturn)) void stop(const char *why, u32 at);
-extern void note(u32 x);
-extern void complain(u32 fatal);
-extern void report(u32 level);
-extern u32 use(u32 x);
+#ifdef _WIN32
+#define IMPORT extern __declspec(dllimport)
+#else
+#define IMPORT extern
+#endif
+
+#if defined __PIC__ || defined IMPORTS // nothing in the file says which returns
+IMPORT __attribute__((noreturn)) void stop(const char *why, u32 at);
+IMPORT void note(u32 x);
+IMPORT void complain(u32 fatal);
+IMPORT void report(u32 level);
+IMPORT u32 use(u32 x);
 #else
 u32 noted;
 N __attribute__((noreturn)) void stop(const char *why, u32 at) {

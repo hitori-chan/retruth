@@ -34,7 +34,10 @@ one it lists that is now right.
 Never from rda or gd. `python -m retruth build` compiles each program in
 `src/` for each target as a library with an unwind table (`.so`) and a
 program without one (`.exe`, also ELF), takes the answers from that build,
-and only then strips it:
+and only then strips it. Windows' targets (`win64`, `win32`, `winarm64`:
+`retruth/coff.py`) are a library that imports (`.dll`) and a program
+(`.exe`); a PE file keeps no symbols and no relocations of its calls, so
+theirs come from the object file and the linker's map:
 
 | Question | Answer from |
 |---|---|
@@ -70,7 +73,7 @@ with a `mem` line uses no global variable.
 
 The binaries and their answers are in `bin/`, with the compiler, the flags
 and each file's hash in `bin/built.json`. Building needs Clang, LLVM's
-tools, lld (Rust's will do), and Rust with its x86-64 and arm64 Linux
+tools, lld (Rust's will do, `lld-link` with it), and Rust with its x86-64 and arm64 Linux
 targets.
 
 `strings.rs` is there for its literals, which have no NUL between them. It
@@ -93,6 +96,7 @@ the question as closely as you can: a pattern hides what it matches.
 |---|---|
 | `src/` | the programs |
 | `retruth/build.py` | the targets, the build and its answers |
+| `retruth/coff.py` | the same for Windows |
 | `retruth/tools.py` | rda and gd as one; every difference between them |
 | `retruth/check.py` | the questions |
 | `retruth/real.py` | a real program's functions |

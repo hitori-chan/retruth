@@ -1,0 +1,126 @@
+{
+ "args": {},
+ "at": {},
+ "base": 4194304,
+ "calls": {
+  "?area@Square@@UAEIXZ": [],
+  "?close@File@io@@UAEIXZ": [],
+  "?depth@Deep@@UAEIXZ": [],
+  "?flush@Writer@@UAEIXZ": [],
+  "?name@Deep@@UAEIXZ": [],
+  "?name@Shape@@UAEIXZ": [],
+  "?peek@Reader@@UAEIXZ": [],
+  "?read@File@io@@UAEII@Z": [],
+  "?read@Reader@@UAEII@Z": [],
+  "?write@?$Log@H@io@@UAEII@Z": [],
+  "?write@File@io@@UAEII@Z": [],
+  "?write@Writer@@UAEII@Z": [],
+  "_purecall": [],
+  "make": [4198929],
+  "note": [4198444, 4198470, 4198508, 4198534, 4198572, 4198602, 4198630, 4198956, 4198985, 4199014, 4199046, 4199078],
+  "start": [],
+  "use_reader": [4198820, 4198849],
+  "use_shape": [4198884, 4198897],
+  "use_writer": [4198832, 4198865]
+ },
+ "class": {
+  "Deep": ["Square"],
+  "Reader": [],
+  "Shape": [],
+  "Square": ["Shape"],
+  "Writer": [],
+  "io::File": ["Reader", "Writer"],
+  "io::Log<int>": ["io::File"]
+ },
+ "const": {},
+ "data": {
+  "?sink@@3IC": [4206804, 4],
+  "__unnamed_1": [4202500, 16],
+  "__unnamed_2": [4202516, 12],
+  "__unnamed_3": [4202884, 16],
+  "__unnamed_4": [4202900, 12],
+  "__unnamed_5": [4202964, 12],
+  "__unnamed_6": [4202996, 12],
+  "__unnamed_7": [4203028, 16],
+  "__unnamed_8": [4203268, 12],
+  "__unnamed_9": [4203300, 12]
+ },
+ "functions": {
+  "?area@Square@@UAEIXZ": [4198976, 20, 0],
+  "?close@File@io@@UAEIXZ": [4198624, 19, 0],
+  "?depth@Deep@@UAEIXZ": [4199040, 19, 0],
+  "?flush@Writer@@UAEIXZ": [4198528, 19, 0],
+  "?name@Deep@@UAEIXZ": [4199008, 19, 0],
+  "?name@Shape@@UAEIXZ": [4199072, 19, 0],
+  "?peek@Reader@@UAEIXZ": [4198464, 19, 0],
+  "?read@File@io@@UAEII@Z": [4198560, 25, 0],
+  "?read@Reader@@UAEII@Z": [4198432, 25, 0],
+  "?write@?$Log@H@io@@UAEII@Z": [4198944, 25, 0],
+  "?write@File@io@@UAEII@Z": [4198592, 23, 0],
+  "?write@Writer@@UAEII@Z": [4198496, 25, 0],
+  "_purecall": [4198400, 2, 0],
+  "make": [4198704, 212, 0],
+  "note": [4198416, 10, 0],
+  "start": [4198928, 5, 0],
+  "use_reader": [4198656, 11, 0],
+  "use_shape": [4198688, 10, 0],
+  "use_writer": [4198672, 14, 0]
+ },
+ "imports": {},
+ "mem": {},
+ "stops": ["_purecall"],
+ "strings": {},
+ "stubs": [],
+ "switch": {},
+ "text": [4198400, 4199091],
+ "through": {},
+ "uses": {
+  "?sink@@3IC": ["note"],
+  "__unnamed_1": [],
+  "__unnamed_2": [],
+  "__unnamed_3": [],
+  "__unnamed_4": [],
+  "__unnamed_5": [],
+  "__unnamed_6": [],
+  "__unnamed_7": [],
+  "__unnamed_8": [],
+  "__unnamed_9": []
+ },
+ "vtables": {
+  "Deep": [
+   [4203032, 4198976],
+   [4203036, 4199008],
+   [4203040, 4199040]
+  ],
+  "Reader": [
+   [4202968, 4198432],
+   [4202972, 4198464]
+  ],
+  "Shape": [
+   [4203304, 4198400],
+   [4203308, 4199072]
+  ],
+  "Square": [
+   [4203272, 4198976],
+   [4203276, 4199072]
+  ],
+  "Writer": [
+   [4203000, 4198496],
+   [4203004, 4198528]
+  ],
+  "io::File": [
+   [4202888, 4198560],
+   [4202892, 4198464],
+   [4202896, 4198624],
+   [4202904, 4198592],
+   [4202908, 4198528]
+  ],
+  "io::Log<int>": [
+   [4202504, 4198560],
+   [4202508, 4198464],
+   [4202512, 4198624],
+   [4202520, 4198944],
+   [4202524, 4198528]
+  ]
+ }
+}

@@ -16,7 +16,7 @@ from concurrent.futures import ThreadPoolExecutor
 from itertools import pairwise
 from pathlib import Path
 
-from . import ROOT
+from . import ROOT, coff
 
 # Each target's Clang flags, and the relocations its linker writes for a call.
 # Two make comparisons of a switch as small as ours, unless told otherwise.
@@ -182,7 +182,9 @@ def answers(elf: Path, obj: Path, target: str, never: set[str]) -> dict:
             uses[symbol].add(holder(at))
     # a variable that holds a function's address: its users may call it
     through = {f: set() for f in functions}
-    for at, _, symbol, _ in relocs.get(".rela.data", relocs.get(".rel.data", [])):
+    for at, _, symbol, _ in (
+        r for section, rows in relocs.items() if ".data" in section or ".rodata" in section for r in rows
+    ):
         if symbol in functions:
             for v, (a, size) in data.items():
                 if a <= at < a + size:
@@ -247,15 +249,25 @@ def compiled(src: Path, target: str, kind: str, flags: list, tmp: Path) -> None:
 def optimized(tmp: Path) -> tuple[str, dict[str, str]]:
     """The optimized code, and each function's."""
     text = (tmp / "a.ll").read_text()
-    return text, dict(re.findall(r"^define .*?@(\w+)\((.*?)^}", text, re.MULTILINE | re.DOTALL))
+    return text, dict(re.findall(r'^define .*?@"?([^"(\s]+)"?\((.*?)^}', text, re.MULTILINE | re.DOTALL))
 
 
-def literals(text: str, elf: Path) -> dict[str, int]:
+def constants(program: Path, target: str) -> list[tuple[int, bytes]]:
+    """The sections for data that is only read: each one's address and bytes."""
+    if target in coff.TARGETS:
+        return [(at, held) for name, at, held in coff.sections(program) if name == ".rdata"]
+    file = program.read_bytes()
+    sections = [s["Section"] for s in readobj(program, "--sections")["Sections"]]
+    found = [s for s in sections if s["Name"]["Name"].startswith(".rodata")]
+    return [(s["Address"], file[s["Offset"] : s["Offset"] + s["Size"]]) for s in found]
+
+
+def literals(text: str, program: Path, target: str) -> dict[str, int]:
     """Each string literal in the optimized code, and where it is. One that
     the compiler made numbers of is nowhere."""
-    sections = [s["Section"] for s in readobj(elf, "--sections")["Sections"]]
+    held = constants(program, target)
     out = {}
-    for quoted in re.findall(r'^@\S+ = private .*?constant [^"]*c"([^"]*)"', text, re.MULTILINE):
+    for quoted in re.findall(r'^@\S+ = (?:private|linkonce_odr) .*?constant [^"]*c"([^"]*)"', text, re.MULTILINE):
         data = re.sub(rb"\\([0-9A-F]{2})", lambda m: bytes([int(m[1], 16)]), quoted.encode()).removesuffix(b"\0")
         try:
             literal = data.decode()
@@ -263,12 +275,9 @@ def literals(text: str, elf: Path) -> dict[str, int]:
             continue
         if not all(c.isprintable() or c in "\n\t" for c in literal):
             continue  # a table of small numbers
-        at = []
-        for s in (s for s in sections if s["Name"]["Name"].startswith(".rodata")):
-            held = elf.read_bytes()[s["Offset"] : s["Offset"] + s["Size"]]
-            at += [s["Address"] + m.start() for m in re.finditer(re.escape(data), held)]
+        at = [start + m.start() for start, b in held for m in re.finditer(re.escape(data), b)]
         if len(at) > 1:
-            raise SystemExit(f"{literal!r} is in {elf.name} more than once")
+            raise SystemExit(f"{literal!r} is in {program.name} more than once")
         if at:
             out[literal] = at[0]
     return out
@@ -320,7 +329,7 @@ def survives(src: Path, bodies: dict[str, str], claims: dict) -> None:
             raise SystemExit(f"{src.name}: {f} has {n} accesses, not {len(rows)}")
 
 
-def declared(src: Path, flags: list, tmp: Path) -> dict:
+def declared(src: Path, target: str, flags: list, tmp: Path) -> dict:
     """The answers in the source, for one target, and in the optimized code."""
     out = {"const": {}, "args": {}, "mem": {}, "switch": {}, "class": {}, "at": {}}
     lines = answers_in(src.read_text())
@@ -341,15 +350,16 @@ def declared(src: Path, flags: list, tmp: Path) -> dict:
             raise SystemExit(f"{src}: no answers of the kind {kind!r}")
     text, bodies = optimized(tmp)
     survives(src, bodies, out)
-    return out | never_return(text, bodies) | {"strings": literals(text, tmp / "a")}
+    return out | never_return(text, bodies) | {"strings": literals(text, tmp / "a", target)}
 
 
 def build(src: Path, target: str, kind: str) -> tuple[str, str]:
     """The file's name under `bin/`, and its hash."""
-    flags, _ = TARGETS[target]
+    windows = target in coff.TARGETS
+    flags = (coff.TARGETS if windows else TARGETS)[target][0]
     if src.suffix == ".cpp":
         flags = flags + CXX_FLAGS
-    compile_flags, link_flags = KINDS[kind]
+    compile_flags, link_flags = (coff.KINDS if windows else KINDS)[kind]
     if src.suffix == ".rs":
         link_flags = link_flags + RUST_KINDS[kind][1]
     out = ROOT / "bin" / target / f"{src.stem}.{kind}"
@@ -357,13 +367,18 @@ def build(src: Path, target: str, kind: str) -> tuple[str, str]:
     with tempfile.TemporaryDirectory() as t:
         tmp = Path(t)
         compiled(src, target, kind, flags + compile_flags, tmp)
-        run(linker(), *link_flags, "--emit-relocs", tmp / "a.o", "-o", tmp / "a")
-        said = declared(src, flags + compile_flags, tmp)
-        never = {*said["stops"], *(f for f, stops in said["imports"].items() if stops)}
-        truth = answers(tmp / "a", tmp / "a.o", target, never) | said
-        # rustc's own `-C strip` leaves the note that says whose the program is
-        keep = ["--keep-section=.comment"] if src.suffix == ".rs" else []
-        run("llvm-strip", "--strip-all", *keep, tmp / "a", "-o", out)
+        if windows:
+            coff.link(run, linker(), target, kind, tmp)
+            truth = coff.answers(run, tmp, target) | declared(src, target, flags + compile_flags, tmp)
+            shutil.copy(tmp / "a", out)
+        else:
+            run(linker(), *link_flags, "--emit-relocs", tmp / "a.o", "-o", tmp / "a")
+            said = declared(src, target, flags + compile_flags, tmp)
+            never = {*said["stops"], *(f for f, stops in said["imports"].items() if stops)}
+            truth = answers(tmp / "a", tmp / "a.o", target, never) | said
+            # rustc's own `-C strip` leaves the note that says whose the program is
+            keep = ["--keep-section=.comment"] if src.suffix == ".rs" else []
+            run("llvm-strip", "--strip-all", *keep, tmp / "a", "-o", out)
     text = json.dumps(truth, indent=1, sort_keys=True)
     text = re.sub(r"\[\s+([^\[\]{}]*?)\s+\]", lambda m: "[" + re.sub(r"\s+", " ", m[1]) + "]", text)
     out.with_name(out.name + ".json").write_text(text + "\n")
@@ -374,6 +389,7 @@ def main() -> None:
     os.environ["LC_ALL"] = "C"
     sources = sorted((ROOT / "src").iterdir())
     jobs = [(s, t, k) for s in sources for t in (RUST if s.suffix == ".rs" else TARGETS) for k in KINDS]
+    jobs += [(s, t, k) for s in sources if s.suffix != ".rs" for t in coff.TARGETS for k in coff.kinds(s.stem)]
     with ThreadPoolExecutor() as pool:
         files = dict(pool.map(lambda j: build(*j), jobs))
     built = {
@@ -382,6 +398,11 @@ def main() -> None:
         "flags": FLAGS,
         "targets": {t: flags for t, (flags, _) in TARGETS.items()},
         "kinds": KINDS,
+        "windows": {
+            "targets": {t: flags for t, (flags, *_) in coff.TARGETS.items()},
+            "kinds": coff.KINDS,
+            "linker": coff.LINK,
+        },
         "rust": {
             "compiler": run("rustc", "--version").strip(),
             "flags": RUST_FLAGS,
