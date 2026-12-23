@@ -59,6 +59,7 @@
 "win32/ends.dll stops stop" = "9.5: an import that nothing says never returns"
 "win32/offsets.exe at *" = "9.5: as arm's"
 "win32/offsets.exe function *" = "9.5: each case of `in_switch` that returns is made a function"
+"win64/ends.dll stops stop" = "9.5: an import that nothing says never returns: the trap after the call may be an assertion's"
 "win64/offsets.exe at *" = "9.5: as arm's"
 "winarm64/ends.dll stops stop" = "9.5: an import that nothing says never returns: Clang's trap after the call is that of any"
 "winarm64/offsets.exe at 0xe24" = "9.5: as arm64's"
