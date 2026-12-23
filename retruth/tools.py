@@ -154,5 +154,9 @@ class Gd(Tool):
         "GHIDRA_PROJECTS_DIR": "projects",
     }
 
+    def rows(self, *args) -> list[dict]:
+        # a virtual call that may reach the function says so: it is no answer
+        return [r for r in super().rows(*args) if not r.get("maybe")]
+
 
 TOOLS = {"rda": Rda, "gd": Gd}
