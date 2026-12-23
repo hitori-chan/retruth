@@ -13,6 +13,7 @@ import shutil
 import subprocess
 import tempfile
 from concurrent.futures import ThreadPoolExecutor
+from itertools import pairwise
 from pathlib import Path
 
 from . import ROOT
@@ -93,19 +94,26 @@ def offsets(src: Path, flags: list, members: list[str], tmp: Path) -> dict:
     return {m: (n[2 * i], n[2 * i + 1]) for i, m in enumerate(members)}
 
 
-def tail(name: str, at: int, size: int, target: str, marks: dict) -> int:
-    """How many bytes at a function's end are no code: ARM's constants, and
-    the traceback table of 64-bit PowerPC."""
+def no_code(at: int, size: int, target: str, marks: dict, code: bytes, ended: set[int]) -> int:
+    """How many bytes of a function are no code: ARM's constants and tables;
+    64-bit PowerPC's traceback table at its end and the word LLVM puts after a
+    jump out of the function, all zeros, and the `ld r2,24(r1)` the linker
+    puts after a call, where that never returns (`ended`) or is the last."""
     if target == "ppc64le":
-        return 12
+        words = {at + i: code[i : i + 4] for i in range(0, size, 4)}
+        zeros = {a for a, word in words.items() if word == bytes(4)}
+        loads = {a for a, word in words.items() if word == bytes.fromhex("180041e8")}
+        return 4 * (len(zeros) + sum(a in ended or a + 4 in zeros for a in loads))
     inside = sorted((a, m) for a, m in marks.items() if at <= a < at + size)
-    return at + size - inside[-1][0] if inside and inside[-1][1] == "$d" else 0
+    return sum(b - a for (a, m), (b, _) in pairwise([*inside, (at + size, "")]) if m == "$d")
 
 
-def answers(elf: Path, obj: Path, target: str) -> dict:
-    """What the unstripped build says: its functions (address, size, bytes at
-    the end that are data), its variables (address, size), the sites that call each function, the functions that may call it
-    through a variable, and those that use each variable."""
+def answers(elf: Path, obj: Path, target: str, never: set[str]) -> dict:
+    """What the unstripped build says: its functions (address, size, bytes of
+    it that are no code, where those named in `never` don't return), its
+    variables (address, size), the sites that call each function, the
+    functions that may call it through a variable, and those that use each
+    variable."""
     call_types = TARGETS[target][1]
     mine = {s["Symbol"]["Name"]["Name"] for s in readobj(obj, "--syms")["Symbols"]}
     d = readobj(elf, "-l", "--sections", "--syms", "-r")
@@ -155,11 +163,21 @@ def answers(elf: Path, obj: Path, target: str) -> dict:
                 if a <= at < a + size:
                     through[symbol] |= uses[v]
     at_word = {at: symbol for rows in relocs.values() for at, _, symbol, _ in rows}
+    file = elf.read_bytes()
+    ended = {at + 4 for at, _, symbol, _ in relocs.get(".rela.text", []) if symbol in never}
+
+    def body(at: int, size: int) -> bytes:
+        start = text["Offset"] + at - text["Address"]
+        return file[start : start + size]
+
     return {
         "base": base,
         "vtables": vtables(tables, at_word, functions, 8 if "64" in target else 4),
         "text": [text["Address"], text["Address"] + text["Size"]],
-        "functions": {n: (at, size, tail(n, at, size, target, marks)) for n, (at, size) in functions.items()},
+        "functions": {
+            n: (at, size, no_code(at, size, target, marks, body(at, size), ended))
+            for n, (at, size) in functions.items()
+        },
         "stubs": stubs,
         "data": data,
         "calls": {f: sorted(set(at)) for f, at in calls.items()},
@@ -266,7 +284,9 @@ def build(src: Path, target: str, kind: str) -> tuple[str, str]:
         tmp = Path(t)
         run("clang", *flags, *compile_flags, *FLAGS, "-c", src, "-o", tmp / "a.o")
         run(linker(), *link_flags, "--emit-relocs", tmp / "a.o", "-o", tmp / "a")
-        truth = answers(tmp / "a", tmp / "a.o", target) | declared(src, flags + compile_flags, tmp)
+        said = declared(src, flags + compile_flags, tmp)
+        never = {*said["stops"], *(f for f, stops in said["imports"].items() if stops)}
+        truth = answers(tmp / "a", tmp / "a.o", target, never) | said
         run("llvm-strip", "--strip-all", tmp / "a", "-o", out)
     text = json.dumps(truth, indent=1, sort_keys=True)
     text = re.sub(r"\[\s+([^\[\]{}]*?)\s+\]", lambda m: "[" + re.sub(r"\s+", " ", m[1]) + "]", text)

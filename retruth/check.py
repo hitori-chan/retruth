@@ -33,11 +33,11 @@ def check(tool: Tool, truth: dict):
             return question, f"refused: {e}"
 
     found = tool.functions()
-    for name, (at, size, tail) in truth["functions"].items():
+    for name, (at, size, no_code) in truth["functions"].items():
         got = found.get(at)
         wrong = "missing" if got is None else f"{got} bytes, not {size}"
-        # with its constants or without, and without the padding before them
-        right = got == size or got is not None and size - tail - 4 < got <= size - tail
+        # with what is no code of it or without, and without the padding before that
+        right = got is not None and size - no_code - 4 < got <= size
         yield f"function {name}", None if right else wrong
     mine = {at for at, _ in functions.values()}
     extra = [hex(a) for a in found if lo <= a < hi and a not in mine and not stub(a)]
