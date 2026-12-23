@@ -139,6 +139,10 @@ class Rda(Tool):
         "IDA_NEXUS_STATE_DIR": "nexus",
     }
 
+    def rows(self, *args) -> list[dict]:
+        # a virtual call that may reach the function says so: it is no answer
+        return [r for r in super().rows(*args) if not (args[:2] == ("xref", "to") and "slot" in r)]
+
     def slots(self, name: str) -> dict[int, int | None]:
         # a slot has its function's name alone
         at = {r["name"]: self._address(r["address"]) for r in self.rows("fn", "ls")}
