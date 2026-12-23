@@ -37,7 +37,15 @@
   "two": [68224, 48, 0],
   "warns": [68020, 48, 0]
  },
+ "imports": {
+  "complain": false,
+  "note": false,
+  "report": false,
+  "stop": true,
+  "use": false
+ },
  "mem": {},
+ "stops": ["quits", "raises", "refuse"],
  "stubs": [],
  "switch": {},
  "text": [67780, 68496],

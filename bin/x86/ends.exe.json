@@ -48,7 +48,9 @@
   "use": [4198752, 10, 0],
   "warns": [4199040, 36, 0]
  },
+ "imports": {},
  "mem": {},
+ "stops": ["quits", "raises", "refuse", "stop"],
  "stubs": [],
  "switch": {},
  "text": [4198640, 4199516],

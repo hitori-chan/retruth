@@ -162,12 +162,28 @@ def answers(elf: Path, obj: Path, target: str) -> dict:
     }
 
 
-def survives(src: Path, flags: list, tmp: Path, claims: dict) -> None:
-    """Stops a build whose compiler removed what a `//?` line speaks of: the
-    optimized code, before it is any processor's, has each constant, each call
-    with those arguments, those cases and as many accesses."""
+def optimized(src: Path, flags: list, tmp: Path) -> tuple[str, dict[str, str]]:
+    """The optimized code before it is any processor's, and each function's."""
     run("clang", *flags, *FLAGS, "-S", "-emit-llvm", src, "-o", tmp / "a.ll")
-    bodies = dict(re.findall(r"^define .*?@(\w+)\((.*?)^}", (tmp / "a.ll").read_text(), re.MULTILINE | re.DOTALL))
+    text = (tmp / "a.ll").read_text()
+    return text, dict(re.findall(r"^define .*?@(\w+)\((.*?)^}", text, re.MULTILINE | re.DOTALL))
+
+
+def never_return(text: str, bodies: dict[str, str]) -> dict:
+    """The functions without a return, and each import: whether it's declared
+    to have none."""
+    groups = set(re.findall(r"^attributes #(\d+) = {.*?\bnoreturn\b", text, re.MULTILINE))
+    imports = re.findall(r"^declare .*?@(\w+)\(.*\).*?#(\d+)", text, re.MULTILINE)
+    return {
+        "stops": sorted(f for f, body in bodies.items() if not re.search(r"^\s+ret ", body, re.MULTILINE)),
+        "imports": {f: group in groups for f, group in imports},
+    }
+
+
+def survives(src: Path, bodies: dict[str, str], claims: dict) -> None:
+    """Stops a build whose compiler removed what a `//?` line speaks of: the
+    optimized code has each constant, each call with those arguments, those
+    cases and as many accesses."""
 
     def has(f: str, number: int) -> bool:
         return any(re.search(rf"(?<![\w%.]){n}\b", bodies[f]) for n in (number, -number, number - (1 << 32)))
@@ -209,8 +225,9 @@ def declared(src: Path, flags: list, tmp: Path) -> dict:
             out[kind][subject] = [int(v, 0) for v in text.split()]
         else:
             raise SystemExit(f"{src}: no answers of the kind {kind!r}")
-    survives(src, flags, tmp, out)
-    return out
+    text, bodies = optimized(src, flags, tmp)
+    survives(src, bodies, out)
+    return out | never_return(text, bodies)
 
 
 def build(src: Path, target: str, kind: str) -> tuple[str, str]:

@@ -43,6 +43,19 @@ def check(tool: Tool, truth: dict):
     extra = [hex(a) for a in found if lo <= a < hi and a not in mine and not stub(a)]
     yield "function (no others)", f"extra {', '.join(extra)}" if extra else None
 
+    stops = {holder(a) for a in tool.stops() if lo <= a < hi and not stub(a)}
+    for name in truth["stops"]:
+        yield f"stops {name}", None if name in stops else "said to return"
+    extra = sorted(stops - set(truth["stops"]))
+    yield "stops (no others)", f"extra {', '.join(extra)}" if extra else None
+    for name, never in truth["imports"].items():
+
+        def stops_import(name=name, never=never):
+            got = tool.import_stops(name)
+            return None if got == never else f"said {'never to' if got else 'to'} return"
+
+        yield ask(f"stops {name}", stops_import)
+
     def gaps():
         return differ([], [_loc(a, functions) for a in tool.gaps() if lo <= a < hi and not stub(a)])
 

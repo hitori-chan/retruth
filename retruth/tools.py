@@ -81,6 +81,13 @@ class Tool:
     def functions(self) -> dict[int, int]:
         return {self._address(r["address"]): r["size"] for r in self.rows("fn", "ls")}
 
+    def stops(self) -> list[int]:
+        """The functions that never return."""
+        return [self._address(r["address"]) for r in self.rows("fn", "ls") if r.get("noret")]
+
+    def import_stops(self, name: str) -> bool:
+        return json.loads(self.run("fn", "get", name, "--json")).get("noret", False)
+
     def refs(self, address: int) -> list[int]:
         """Where `address` is referred to from."""
         return [self._address(r["from"]) for r in self.rows("xref", "to", self.at(address))]

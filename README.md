@@ -31,6 +31,7 @@ and only then strips it:
 | `calls`: every site that calls a function, and no other | the linker's relocations |
 | `uses`: every function that uses a variable, and no other | the same |
 | `gaps`: no code is outside every function, but for padding | the symbols |
+| `stops`: each function that never returns, and no other | the compiler's optimized code, which has a return or none |
 | `const`: the functions that have a constant | a `//?` line |
 | `args`: what the one call of a function passes | a `//?` line |
 | `switch`: every case of a switch, and no other | a `//?` line |

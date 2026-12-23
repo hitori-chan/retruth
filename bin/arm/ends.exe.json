@@ -51,7 +51,9 @@
   "use": [131476, 20, 0],
   "warns": [131676, 32, 0]
  },
+ "imports": {},
  "mem": {},
+ "stops": ["quits", "raises", "refuse", "stop"],
  "stubs": [],
  "switch": {},
  "text": [131360, 132040],
