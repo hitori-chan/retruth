@@ -62,6 +62,12 @@ class Tool:
         self.run("close", "-q")
 
     def end(self) -> None:
+        """Leaves nothing behind: no process of the tool's, and no files."""
+        try:
+            if self.program:
+                self.close()
+        except ToolError:
+            pass  # closed already
         shutil.rmtree(self.dir)
 
     # ── the questions; addresses are the file's own ──
