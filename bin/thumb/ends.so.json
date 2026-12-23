@@ -1,0 +1,50 @@
+{
+ "args": {},
+ "base": 0,
+ "calls": {
+  "after_refuse": [66800],
+  "checked": [66778],
+  "finish": [66720, 66764],
+  "notes": [66818],
+  "one": [66828],
+  "pointed": [],
+  "refuse": [66848],
+  "start": [],
+  "traps": [66810],
+  "two": [66838]
+ },
+ "const": {},
+ "data": {
+  ".L.str": [1012, 11],
+  ".L.str.1": [1023, 8],
+  ".L.str.2": [1031, 8],
+  "hook": [198268, 4]
+ },
+ "functions": {
+  "after_refuse": [66656, 12, 0],
+  "checked": [66576, 48, 8],
+  "finish": [66724, 20, 0],
+  "notes": [66684, 18, 0],
+  "one": [66702, 22, 0],
+  "pointed": [66624, 14, 0],
+  "refuse": [66640, 16, 4],
+  "start": [66768, 88, 4],
+  "traps": [66668, 16, 0],
+  "two": [66744, 24, 0]
+ },
+ "mem": {},
+ "stubs": [
+  [66856, 12]
+ ],
+ "switch": {},
+ "text": [66576, 66868],
+ "through": {
+  "pointed": ["start"]
+ },
+ "uses": {
+  ".L.str": ["checked"],
+  ".L.str.1": ["checked"],
+  ".L.str.2": ["refuse"],
+  "hook": ["start"]
+ }
+}

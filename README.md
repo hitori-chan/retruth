@@ -21,17 +21,23 @@ one it lists that is now right.
 ## Where the answers come from
 
 Never from rda or gd. `python -m retruth build` compiles each program in
-`src/` for each target as a library (`.so`) and a program (`.exe`, also
-ELF), takes the answers from that build, and only then strips it:
+`src/` for each target as a library with an unwind table (`.so`) and a
+program without one (`.exe`, also ELF), takes the answers from that build,
+and only then strips it:
 
 | Question | Answer from |
 |---|---|
 | `function`: where each starts and how long it is, and that there are no others | the symbols |
 | `calls`: every site that calls a function, and no other | the linker's relocations |
 | `uses`: every function that uses a variable, and no other | the same |
+| `gaps`: no code is outside every function, but for padding | the symbols |
 | `const`: the functions that have a constant | a `//?` line |
 | `args`: what the one call of a function passes | a `//?` line |
+| `switch`: every case of a switch, and no other | a `//?` line |
 | `mem`: each member a function reads or writes, its offset and size | a `//?` line, and `offsetof` for the target |
+
+One more asks for an address that isn't there: that is an error, not an
+empty answer.
 
 A `//?` line stands beside the function it is about:
 
@@ -39,6 +45,7 @@ A `//?` line stands beside the function it is about:
 //? mem pick: read dev.in[2].b[1], read dev.in[*].c
 //? const 0x12345: far
 //? args many: 0x11 0x22 0x33
+//? switch kind: 0 1 2 3
 ```
 
 The build stops if the compiler removed what a line speaks of. A function

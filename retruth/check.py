@@ -4,6 +4,8 @@ from collections import Counter
 
 from .tools import Tool, ToolError
 
+NOWHERE = 0x7EEE0000
+
 
 def check(tool: Tool, truth: dict):
     """(question, what is wrong or None) for each question there is."""
@@ -41,6 +43,18 @@ def check(tool: Tool, truth: dict):
     extra = [hex(a) for a in found if lo <= a < hi and a not in mine and not stub(a)]
     yield "function (no others)", f"extra {', '.join(extra)}" if extra else None
 
+    def gaps():
+        return differ([], [_loc(a, functions) for a in tool.gaps() if lo <= a < hi and not stub(a)])
+
+    def nowhere():  # above everything in the file
+        try:
+            return f"an answer: {tool.refs(NOWHERE)}"
+        except ToolError:
+            return None
+
+    yield ask("gaps", gaps)
+    yield "an address that isn't there", nowhere()
+
     for name, sites in truth["calls"].items():
 
         def calls(name=name, sites=sites):
@@ -48,7 +62,8 @@ def check(tool: Tool, truth: dict):
             got = [a for a in tool.refs(functions[name][0]) if lo <= a < hi and not stub(a)]
             got = {next((s for s in sites if 0 <= s - a < 8), a) for a in got}
             through = truth["through"].get(name, [])
-            got = {a for a in got if a in sites or holder(a) not in through}
+            # its own loop to its start is no call, and has no relocation
+            got = {a for a in got if a in sites or holder(a) not in (*through, name)}
             return differ([_loc(s, functions) for s in sites], [_loc(a, functions) for a in got])
 
         yield ask(f"calls {name}", calls)
@@ -68,6 +83,13 @@ def check(tool: Tool, truth: dict):
             return None if [[_int(a) for a in row] for row in got] == [values] else f"got {got}"
 
         yield ask(f"args {name}", args)
+    for name, values in truth["switch"].items():
+
+        def switch(name=name, values=values):
+            asked = [*values, max(values) + 1, 0x7777]
+            return differ(values, [v for v in asked if tool.has_case(functions[name][0], v)])
+
+        yield ask(f"switch {name}", switch)
     for name, rows in truth["mem"].items():
 
         def mem(name=name, rows=rows):

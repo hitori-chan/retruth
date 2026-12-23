@@ -62,6 +62,7 @@ u32 (*hook)(u32) = pointed;
 N u32 forgotten(u32 x) { return x * 0x1f + 0x77; }
 
 // a jump table where the compiler makes one
+//? switch kind: 0 1 2 3 4 5 6 7 8 9
 N u32 kind(struct dev *d, int c) {
   switch (c) {
   case 0: return near(d->id);

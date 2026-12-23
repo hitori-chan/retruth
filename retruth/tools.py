@@ -93,6 +93,17 @@ class Tool:
         rows = self.rows("find", "calls", self.at(address), "--args")
         return [[r[k] for k in sorted((k for k in r if k.startswith("arg")), key=lambda k: int(k[3:]))] for r in rows]
 
+    def has_case(self, address: int, value: int) -> bool:
+        """The C of a function shows its switch's case `value`."""
+        try:
+            return any(r["code"] for r in json.loads(self.run("dec", self.at(address), "--case", value, "--json")))
+        except ToolError:
+            return False
+
+    def gaps(self) -> list[int]:
+        """Where code is that no function holds, but for padding."""
+        return [self._address(r["address"]) for r in self.rows("fn", "gaps") if not r.get("padding")]
+
     def accesses(self, address: int) -> list[tuple[str, int, int]]:
         """(read or write, offset, size) of each access in a function."""
         how = {"load": "read", "store": "write"}

@@ -18,10 +18,14 @@ from pathlib import Path
 from . import ROOT
 
 # Each target's Clang flags, and the relocations its linker writes for a call.
+# Two make comparisons of a switch as small as ours, unless told otherwise.
 TARGETS = {
     "x64": (["--target=x86_64-linux-gnu"], {"R_X86_64_PLT32"}),
     "x86": (["--target=i686-linux-gnu"], {"R_386_PLT32", "R_386_PC32"}),
-    "arm64": (["--target=aarch64-linux-gnu"], {"R_AARCH64_CALL26", "R_AARCH64_JUMP26"}),
+    "arm64": (
+        ["--target=aarch64-linux-gnu", "-mllvm", "-aarch64-min-jump-table-entries=4"],
+        {"R_AARCH64_CALL26", "R_AARCH64_JUMP26"},
+    ),
     "arm": (["--target=armv7-linux-gnueabi", "-marm"], {"R_ARM_CALL", "R_ARM_JUMP24"}),
     "thumb": (["--target=armv7-linux-gnueabi", "-mthumb"], {"R_ARM_THM_CALL", "R_ARM_THM_JUMP24"}),
     "riscv64": (
@@ -29,11 +33,15 @@ TARGETS = {
         {"R_RISCV_CALL_PLT", "R_RISCV_JAL", "R_RISCV_RVC_JUMP"},
     ),
     "mips": (["--target=mips-linux-gnu"], {"R_MIPS_JALR", "R_MIPS_26"}),
-    "ppc64le": (["--target=powerpc64le-linux-gnu"], {"R_PPC64_REL24", "R_PPC64_REL24_NOTOC"}),
+    "ppc64le": (
+        ["--target=powerpc64le-linux-gnu", "-mllvm", "-ppc-min-jump-table-entries=4"],
+        {"R_PPC64_REL24", "R_PPC64_REL24_NOTOC"},
+    ),
 }
 KINDS = {
-    "so": (["-fPIC"], ["-shared"]),
-    "exe": (["-fno-pic"], ["-static", "-e", "start"]),
+    # as programs come: a library with an unwind table, a firmware without
+    "so": (["-fPIC", "-funwind-tables"], ["-shared"]),
+    "exe": (["-fno-pic", "-fno-asynchronous-unwind-tables", "-fno-unwind-tables"], ["-static", "-e", "start"]),
 }
 FLAGS = ["-O2", "-ffreestanding", "-fno-stack-protector", "-ffunction-sections", "-fdata-sections"]
 
@@ -157,7 +165,7 @@ def answers(elf: Path, obj: Path, target: str) -> dict:
 def survives(src: Path, flags: list, tmp: Path, claims: dict) -> None:
     """Stops a build whose compiler removed what a `//?` line speaks of: the
     optimized code, before it is any processor's, has each constant, each call
-    with those arguments, and as many accesses."""
+    with those arguments, those cases and as many accesses."""
     run("clang", *flags, *FLAGS, "-S", "-emit-llvm", src, "-o", tmp / "a.ll")
     bodies = dict(re.findall(r"^define .*?@(\w+)\((.*?)^}", (tmp / "a.ll").read_text(), re.MULTILINE | re.DOTALL))
 
@@ -176,6 +184,10 @@ def survives(src: Path, flags: list, tmp: Path, claims: dict) -> None:
         ]
         if [str(v) for v in values] not in calls:
             raise SystemExit(f"{src.name}: no call of {f} with those arguments, but {calls}")
+    for f, values in claims["switch"].items():
+        cases = [int(v) for v in re.findall(r"^\s+i\d+ (-?\d+), label", bodies[f], re.MULTILINE)]
+        if sorted(cases) != values:
+            raise SystemExit(f"{src.name}: {f} has the cases {cases}")
     for f, rows in claims["mem"].items():
         n = len(re.findall(r"= load |^\s+store ", bodies[f], re.MULTILINE))
         if n != len(rows):
@@ -184,7 +196,7 @@ def survives(src: Path, flags: list, tmp: Path, claims: dict) -> None:
 
 def declared(src: Path, flags: list, tmp: Path) -> dict:
     """The answers in the source, for one target."""
-    out = {"const": {}, "args": {}, "mem": {}}
+    out = {"const": {}, "args": {}, "mem": {}, "switch": {}}
     lines = answers_in(src.read_text())
     accesses = {f: [a.strip().split() for a in text.split(",")] for kind, f, text in lines if kind == "mem"}
     at = offsets(src, flags, sorted({m for rows in accesses.values() for _, m in rows}), tmp)
@@ -193,8 +205,8 @@ def declared(src: Path, flags: list, tmp: Path) -> dict:
             out["mem"][subject] = [(how, *at[m]) for how, m in accesses[subject]]
         elif kind == "const":
             out["const"][subject] = text.split()
-        elif kind == "args":
-            out["args"][subject] = [int(v, 0) for v in text.split()]
+        elif kind in ("args", "switch"):
+            out[kind][subject] = [int(v, 0) for v in text.split()]
         else:
             raise SystemExit(f"{src}: no answers of the kind {kind!r}")
     survives(src, flags, tmp, out)

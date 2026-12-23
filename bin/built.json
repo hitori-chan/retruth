@@ -16,7 +16,9 @@
    "--target=i686-linux-gnu"
   ],
   "arm64": [
-   "--target=aarch64-linux-gnu"
+   "--target=aarch64-linux-gnu",
+   "-mllvm",
+   "-aarch64-min-jump-table-entries=4"
   ],
   "arm": [
    "--target=armv7-linux-gnueabi",
@@ -34,13 +36,16 @@
    "--target=mips-linux-gnu"
   ],
   "ppc64le": [
-   "--target=powerpc64le-linux-gnu"
+   "--target=powerpc64le-linux-gnu",
+   "-mllvm",
+   "-ppc-min-jump-table-entries=4"
   ]
  },
  "kinds": {
   "so": [
    [
-    "-fPIC"
+    "-fPIC",
+    "-funwind-tables"
    ],
    [
     "-shared"
@@ -48,7 +53,9 @@
   ],
   "exe": [
    [
-    "-fno-pic"
+    "-fno-pic",
+    "-fno-asynchronous-unwind-tables",
+    "-fno-unwind-tables"
    ],
    [
     "-static",
@@ -58,21 +65,37 @@
   ]
  },
  "sha256": {
-  "x64/library.so": "dc35662699a16075c155d3ab70e46fe38f71c7457fb97ab259a5acd298d454f8",
+  "x64/ends.so": "f02a6934264df71a0c09bed92be19350b1f737a410ed0d7ae4c363edb0af7806",
+  "x64/ends.exe": "dd60e7897ff0eb294421aa9ee7a53fdd7fadd589014775e9238d66e6d32f2982",
+  "x86/ends.so": "5bad1910d6f5f7fb098c53a26db0a8e92088e685c79f2465291aa048adcfa4fc",
+  "x86/ends.exe": "39f20059c458dc4ff36963cabbd7e2a4da7bc6c267d871fb077a7e1808ee6c49",
+  "arm64/ends.so": "36c03496815d2f585e7ee1f44c904607d944df69036117f6c8f330aeca01ab00",
+  "arm64/ends.exe": "2e166642bc1d0e415d519bec59812cad1704314556d68170f674ef6c7c262f78",
+  "arm/ends.so": "5bbb987b208465e49ed54e9533cce809c9b29438e1a2cc3e48b453dcc9ed55f4",
+  "arm/ends.exe": "e0da7ec7ae9b3aa89435789f4522ea102955b14f465660024cf5c43b046f1a95",
+  "thumb/ends.so": "834b9016bdd32109d9b5d0fb6600904e6d45c445d21246085cebe7449e5f1fd3",
+  "thumb/ends.exe": "e36415ccc92c9c962f3ce03c0713b77a779e46c7986e30ea3bb622153f9b2f46",
+  "riscv64/ends.so": "06e334427a5c96a638ad765883d07a7bf32a73903a3e774f2c66a6d9b0b901e3",
+  "riscv64/ends.exe": "cdf79f024a6d5e80ac973b286075a841990268307725ddd1e0d91288b61da196",
+  "mips/ends.so": "b4bcb49861c495184755a3f3270698d6e0e81034ad54c1441aa65614f64541fc",
+  "mips/ends.exe": "b5a7c60e31a9460063388bbcfe51a13e9670f450f034d97bd6d23d16947c8209",
+  "ppc64le/ends.so": "0296afa52e2fe3e642ee68ca89afc0dcef20d3a5b7c19b4e5df249638eb81c4e",
+  "ppc64le/ends.exe": "d2cfb6c98dfbb1aa2cbd87da349714481b664c015b2f5be8e4205c2697bb3b5b",
+  "x64/library.so": "97c5e7c67c37cdd571588d9e3fe76bdb2d3a6836305937401f8cb98296dc98c4",
   "x64/library.exe": "ecf7bfc326c0c49d0bbefcb82637bd3e457251f87952d498bc8c0687d500f3d7",
-  "x86/library.so": "6269384975f5d0e6bca3cee1b115803cb6cbdb053a9d55a15af82d2b88331342",
+  "x86/library.so": "dd4a6b3785453abde76b9e78b29d10b04f15d31f5ac8aea2962dcebd27f802bc",
   "x86/library.exe": "30e26ea8d8733e65a307e8843d6acb80202b681daddc4bf3b23bdfbcc4928170",
-  "arm64/library.so": "dddc4bd1984adf116e03c2784bd682ce3d24fa8a8918d83d629f558404a5e0ce",
-  "arm64/library.exe": "28992d51fa0aad2c320c4c8137e6a9fd725aaadce89fd5cc59552c5a94046649",
-  "arm/library.so": "e50774ff81946d0d0a2c327b2b1a17b747f377fcb2546ea71c4ae74b0d571644",
+  "arm64/library.so": "f88fb601c1a99fd905d08e7e774da3fbfc7bf8f7f7c74fcd66f6afe7976cf7fd",
+  "arm64/library.exe": "c47176eff01d0e588dcc75b64fda3ea03f14e72b751f644fd1f46112f696cffc",
+  "arm/library.so": "7f2b6456725002e6e877696e5f83d31203e91124608cc76c9817027d74eeb5ce",
   "arm/library.exe": "e9a592f9844e9b0aa3c48d66594f7181828761c12d623969c9feaf25f94f2007",
-  "thumb/library.so": "997edb5b242a5ec5a9a0b1126ea6b5d98daaf1ffda659d56990deadc20a5bf03",
+  "thumb/library.so": "41a0c84991080b20b0b6d054f06028097f63ee534dd20e12568159978a0ad478",
   "thumb/library.exe": "5e1559afd441f350b52840301a9bffd601d913dc111e6915f7d7952d2814c752",
-  "riscv64/library.so": "c531412bc14dc13bf951287c64449bc946204739d80e471e6f764ae6cf4f8887",
+  "riscv64/library.so": "0360c64739078709c7111751a476526727d7addd8df20aeb275b269c2f5c5530",
   "riscv64/library.exe": "dd3fdfca3f66c32ce6d34c553d41ebe6c5f4a903825ad6d17afaefeed6f92049",
-  "mips/library.so": "2760616c022d03b031f3a33b3a384c3599410e7e6ae53b8ff2f1c90fa9fb1616",
+  "mips/library.so": "da171e36eed373cf28d4f43ced711f958c09e3ffe903224e0870be96c68ff0b5",
   "mips/library.exe": "865eabe61826724ef7a20950dfe80a57940f42e19d02453f908a994247d869ae",
-  "ppc64le/library.so": "56f2e70114c4877c35c4f7c6d163bb9e069ab66c564490ba8a6e77ba0bd269d4",
-  "ppc64le/library.exe": "3a6722cfe679079c19108b54364e40a0f95dfdcb9d8383ab32dc9b9068578cba"
+  "ppc64le/library.so": "6e91567e2358435648357b8c596ce4097364fa890101c50e1aa14214946cff2f",
+  "ppc64le/library.exe": "3dce6eb23aa8abcc3477234c3e7f8757eab025b9d7f182845286932e77450930"
  }
 }
