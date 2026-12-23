@@ -8,6 +8,7 @@ typedef unsigned int u32;
 extern __attribute__((noreturn)) void stop(const char *why, u32 at);
 extern void note(u32 x);
 extern void complain(u32 fatal);
+extern void report(u32 level);
 extern u32 use(u32 x);
 #else
 u32 noted;
@@ -18,6 +19,10 @@ N void note(u32 x) { noted += x; }
 N void complain(u32 fatal) {
   while (fatal) noted = fatal;
   noted = 1;
+}
+N void report(u32 level) {
+  while (level > 20) noted = level;
+  noted = level;
 }
 N u32 use(u32 x) { return noted ^ x; }
 #endif
@@ -57,6 +62,17 @@ N u32 warns(u32 x) {
   return use(x) - 5;
 }
 
+// so does `report`, and what follows is where the `if` joins, as with
+// PostgreSQL's `ereport`
+N void raises(u32 x) {
+  report(x | 21);
+  __builtin_unreachable();
+}
+N u32 mentions(u32 *p, u32 x) {
+  if (__builtin_expect(x & 4, 4)) report(19);
+  return p[2] + 1;
+}
+
 // functions end with a jump to it, and nothing calls it
 HIDDEN u32 finish(u32 *p, u32 x);
 N u32 one(u32 *p, u32 x) { return finish(p, use(x) + 1); }
@@ -66,5 +82,6 @@ HIDDEN N u32 finish(u32 *p, u32 x) { return p[0] > x ? p[1] * x + 3 : p[2] ^ x; 
 u32 start(u32 *p, u32 i) {
   if (i == 77) refuse(i);
   if (i == 78) quits(i);
-  return checked(p, i) + hook[0](i) + after_refuse(i) + traps(i | 1) + notes(i) + warns(i) + one(p, i) + two(p, i);
+  if (i == 79) raises(i);
+  return checked(p, i) + hook[0](i) + after_refuse(i) + traps(i | 1) + notes(i) + warns(i) + mentions(p, i) + one(p, i) + two(p, i);
 }
