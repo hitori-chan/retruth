@@ -19,10 +19,10 @@ def run(name: str, filters: list[str]) -> int:
     if not files:
         raise SystemExit("no program matches")
     tool = TOOLS[name]()
-    print(tool.version())
     count, used, bad = Counter(), set(), 0
     asked = []
     try:
+        print(tool.version())
         for file in files:
             t = time.monotonic()
             truth = json.loads(file.with_name(file.name + ".json").read_text())
