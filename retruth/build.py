@@ -1,0 +1,236 @@
+"""Builds `src/` for every target, and each build's answers beside it.
+
+The answers come from the build before it is stripped: its symbols say what
+the functions are, the linker's relocations what each refers to and from
+where, `offsetof` where a member is. `//?` lines in the source say the rest.
+"""
+
+import hashlib
+import json
+import os
+import re
+import shutil
+import subprocess
+import tempfile
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+
+from . import ROOT
+
+# Each target's Clang flags, and the relocations its linker writes for a call.
+TARGETS = {
+    "x64": (["--target=x86_64-linux-gnu"], {"R_X86_64_PLT32"}),
+    "x86": (["--target=i686-linux-gnu"], {"R_386_PLT32", "R_386_PC32"}),
+    "arm64": (["--target=aarch64-linux-gnu"], {"R_AARCH64_CALL26", "R_AARCH64_JUMP26"}),
+    "arm": (["--target=armv7-linux-gnueabi", "-marm"], {"R_ARM_CALL", "R_ARM_JUMP24"}),
+    "thumb": (["--target=armv7-linux-gnueabi", "-mthumb"], {"R_ARM_THM_CALL", "R_ARM_THM_JUMP24"}),
+    "riscv64": (
+        ["--target=riscv64-linux-gnu", "-march=rv64gc"],
+        {"R_RISCV_CALL_PLT", "R_RISCV_JAL", "R_RISCV_RVC_JUMP"},
+    ),
+    "mips": (["--target=mips-linux-gnu"], {"R_MIPS_JALR", "R_MIPS_26"}),
+    "ppc64le": (["--target=powerpc64le-linux-gnu"], {"R_PPC64_REL24", "R_PPC64_REL24_NOTOC"}),
+}
+KINDS = {
+    "so": (["-fPIC"], ["-shared"]),
+    "exe": (["-fno-pic"], ["-static", "-e", "start"]),
+}
+FLAGS = ["-O2", "-ffreestanding", "-fno-stack-protector", "-ffunction-sections", "-fdata-sections"]
+
+
+def run(*args) -> str:
+    p = subprocess.run([str(a) for a in args], check=False, capture_output=True, text=True)
+    if p.returncode:
+        raise SystemExit(f"{' '.join(map(str, args))}\n{p.stderr}")
+    return p.stdout
+
+
+def linker() -> str:
+    """`ld.lld`, or the one Rust brings."""
+    found = shutil.which("ld.lld")
+    if not found and shutil.which("rustc"):
+        lib = Path(run("rustc", "--print", "target-libdir").strip())
+        found = shutil.which("ld.lld", path=str(lib.parent / "bin" / "gcc-ld"))
+    if not found:
+        raise SystemExit("no ld.lld: install lld, or Rust, which brings one")
+    return found
+
+
+def readobj(path, *options) -> dict:
+    out = run("llvm-readobj", "--elf-output-style=JSON", *options, path)
+    return json.loads(out)[0]
+
+
+def answers_in(source: str) -> list[tuple[str, str, str]]:
+    """The `//? KIND SUBJECT: ANSWER` lines."""
+    return re.findall(r"^//\? (\w+) (.+?): (.+)$", source, re.MULTILINE)
+
+
+def offsets(src: Path, flags: list, members: list[str], tmp: Path) -> dict:
+    """Where each `STRUCT.MEMBER` is in this target, and its size."""
+    exprs = []
+    for m in members:
+        struct, path = m.replace("[*]", "[0]").split(".", 1)
+        exprs += [f"__builtin_offsetof(struct {struct}, {path})", f"sizeof(((struct {struct} *)0)->{path})"]
+    c = tmp / f"offsets{src.suffix}"
+    c.write_text(
+        f'#include "{src}"\nextern const unsigned answers[];\nconst unsigned answers[] = {{{", ".join(exprs)}}};\n'
+    )
+    run("clang", *flags, *FLAGS, "-S", "-emit-llvm", c, "-o", tmp / "offsets.ll")
+    line = re.search(r"@answers = .*?\[(.*)\]", (tmp / "offsets.ll").read_text())[1]
+    n = [int(x) for x in re.findall(r"i32 (\d+)", line)]
+    return {m: (n[2 * i], n[2 * i + 1]) for i, m in enumerate(members)}
+
+
+def tail(name: str, at: int, size: int, target: str, marks: dict) -> int:
+    """How many bytes at a function's end are no code: ARM's constants, and
+    the traceback table of 64-bit PowerPC."""
+    if target == "ppc64le":
+        return 12
+    inside = sorted((a, m) for a, m in marks.items() if at <= a < at + size)
+    return at + size - inside[-1][0] if inside and inside[-1][1] == "$d" else 0
+
+
+def answers(elf: Path, obj: Path, target: str) -> dict:
+    """What the unstripped build says: its functions (address, size, bytes at
+    the end that are data), its variables (address, size), the sites that call each function, the functions that may call it
+    through a variable, and those that use each variable."""
+    call_types = TARGETS[target][1]
+    mine = {s["Symbol"]["Name"]["Name"] for s in readobj(obj, "--syms")["Symbols"]}
+    d = readobj(elf, "-l", "--sections", "--syms", "-r")
+    loads = [p["ProgramHeader"] for p in d["ProgramHeaders"]]
+    base = min(p["VirtualAddress"] for p in loads if p["Type"]["Name"] == "PT_LOAD")
+    sections = [s["Section"] for s in d["Sections"]]
+    text = next(s for s in sections if s["Name"]["Name"] == ".text")
+    symbols = [s["Symbol"] for s in d["Symbols"]]
+
+    def named(kind: str) -> dict:
+        rows = [s for s in symbols if s["Type"]["Name"] == kind and s["Size"]]
+        return {s["Name"]["Name"]: (s["Value"], s["Size"]) for s in rows}
+
+    marks = {s["Value"]: s["Name"]["Name"][:2] for s in symbols if s["Name"]["Name"][:2] in ("$a", "$t", "$d")}
+    code, data = named("Function"), named("Object")
+    if target == "thumb":  # the lowest bit says Thumb
+        code = {n: (at & ~1, size) for n, (at, size) in code.items()}
+    functions = {n: v for n, v in code.items() if n in mine}
+    stubs = sorted((at, size) for n, (at, size) in code.items() if n not in mine)  # the linker's
+    relocs = {}  # section -> [(address, type, symbol, addend)]
+    for group in d["Relocations"]:
+        section = sections[group["SectionIndex"]]
+        rows = relocs.setdefault(section["Name"]["Name"], [])
+        for r in (r["Relocation"] for r in group["Relocs"]):
+            rows.append((r["Offset"], r["Type"]["Name"], r["Symbol"]["Name"], r.get("Addend", 0)))
+    toc = {at: symbol for at, _, symbol, _ in relocs.get(".rela.toc", [])}
+    toc_at = next((s["Address"] for s in sections if s["Name"]["Name"] == ".got"), 0)
+    toc_at = next((s["Value"] for s in symbols if s["Name"]["Name"] == ".toc"), toc_at)
+
+    def holder(address: int) -> str:
+        return next(n for n, (a, size) in functions.items() if a <= address < a + size)
+
+    calls, uses = {f: [] for f in functions}, {v: set() for v in data}
+    for at, kind, symbol, addend in relocs.get(".rela.text", relocs.get(".rel.text", [])):
+        if symbol == ".toc":  # PowerPC: a cell that holds the address
+            symbol = toc[toc_at + addend]
+        if kind in call_types and symbol in functions:
+            calls[symbol].append(at)
+        elif symbol in data:
+            uses[symbol].add(holder(at))
+    # a variable that holds a function's address: its users may call it
+    through = {f: set() for f in functions}
+    for at, _, symbol, _ in relocs.get(".rela.data", relocs.get(".rel.data", [])):
+        if symbol in functions:
+            for v, (a, size) in data.items():
+                if a <= at < a + size:
+                    through[symbol] |= uses[v]
+    return {
+        "base": base,
+        "text": [text["Address"], text["Address"] + text["Size"]],
+        "functions": {n: (at, size, tail(n, at, size, target, marks)) for n, (at, size) in functions.items()},
+        "stubs": stubs,
+        "data": data,
+        "calls": {f: sorted(set(at)) for f, at in calls.items()},
+        "through": {f: sorted(fs) for f, fs in through.items() if fs},
+        "uses": {v: sorted(fs) for v, fs in uses.items()},
+    }
+
+
+def survives(src: Path, flags: list, tmp: Path, claims: dict) -> None:
+    """Stops a build whose compiler removed what a `//?` line speaks of: the
+    optimized code, before it is any processor's, has each constant, each call
+    with those arguments, and as many accesses."""
+    run("clang", *flags, *FLAGS, "-S", "-emit-llvm", src, "-o", tmp / "a.ll")
+    bodies = dict(re.findall(r"^define .*?@(\w+)\((.*?)^}", (tmp / "a.ll").read_text(), re.MULTILINE | re.DOTALL))
+
+    def has(f: str, number: int) -> bool:
+        return any(re.search(rf"(?<![\w%.]){n}\b", bodies[f]) for n in (number, -number, number - (1 << 32)))
+
+    for value, fs in claims["const"].items():
+        for f in fs:
+            if not has(f, int(value, 0)):
+                raise SystemExit(f"{src.name}: {f} no longer has {value}")
+    for f, values in claims["args"].items():
+        calls = [
+            re.findall(r"i32 (?:\w+ )*(-?\d+)", row)
+            for b in bodies.values()
+            for row in re.findall(rf"@{f}\((.*?)\)", b)
+        ]
+        if [str(v) for v in values] not in calls:
+            raise SystemExit(f"{src.name}: no call of {f} with those arguments, but {calls}")
+    for f, rows in claims["mem"].items():
+        n = len(re.findall(r"= load |^\s+store ", bodies[f], re.MULTILINE))
+        if n != len(rows):
+            raise SystemExit(f"{src.name}: {f} has {n} accesses, not {len(rows)}")
+
+
+def declared(src: Path, flags: list, tmp: Path) -> dict:
+    """The answers in the source, for one target."""
+    out = {"const": {}, "args": {}, "mem": {}}
+    lines = answers_in(src.read_text())
+    accesses = {f: [a.strip().split() for a in text.split(",")] for kind, f, text in lines if kind == "mem"}
+    at = offsets(src, flags, sorted({m for rows in accesses.values() for _, m in rows}), tmp)
+    for kind, subject, text in lines:
+        if kind == "mem":
+            out["mem"][subject] = [(how, *at[m]) for how, m in accesses[subject]]
+        elif kind == "const":
+            out["const"][subject] = text.split()
+        elif kind == "args":
+            out["args"][subject] = [int(v, 0) for v in text.split()]
+        else:
+            raise SystemExit(f"{src}: no answers of the kind {kind!r}")
+    survives(src, flags, tmp, out)
+    return out
+
+
+def build(src: Path, target: str, kind: str) -> tuple[str, str]:
+    """The file's name under `bin/`, and its hash."""
+    flags, _ = TARGETS[target]
+    compile_flags, link_flags = KINDS[kind]
+    out = ROOT / "bin" / target / f"{src.stem}.{kind}"
+    out.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory() as t:
+        tmp = Path(t)
+        run("clang", *flags, *compile_flags, *FLAGS, "-c", src, "-o", tmp / "a.o")
+        run(linker(), *link_flags, "--emit-relocs", tmp / "a.o", "-o", tmp / "a")
+        truth = answers(tmp / "a", tmp / "a.o", target) | declared(src, flags + compile_flags, tmp)
+        run("llvm-strip", "--strip-all", tmp / "a", "-o", out)
+    text = json.dumps(truth, indent=1, sort_keys=True)
+    text = re.sub(r"\[\s+([^\[\]{}]*?)\s+\]", lambda m: "[" + re.sub(r"\s+", " ", m[1]) + "]", text)
+    out.with_name(out.name + ".json").write_text(text + "\n")
+    return f"{target}/{out.name}", hashlib.sha256(out.read_bytes()).hexdigest()
+
+
+def main() -> None:
+    os.environ["LC_ALL"] = "C"
+    jobs = [(s, t, k) for s in sorted((ROOT / "src").iterdir()) for t in TARGETS for k in KINDS]
+    with ThreadPoolExecutor() as pool:
+        files = dict(pool.map(lambda j: build(*j), jobs))
+    built = {
+        "compiler": run("clang", "--version").split("\n")[0],
+        "linker": run(linker(), "--version").split(" (")[0],
+        "flags": FLAGS,
+        "targets": {t: flags for t, (flags, _) in TARGETS.items()},
+        "kinds": KINDS,
+        "sha256": files,
+    }
+    (ROOT / "bin" / "built.json").write_text(json.dumps(built, indent=1) + "\n")
+    print(f"{len(files)} files")

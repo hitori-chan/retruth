@@ -1,0 +1,13 @@
+# What rda gets wrong for now: "TARGET/PROGRAM QUESTION" = "IDA's version: the
+# reason". `*` is any text.
+[known]
+"arm64/library.exe uses hook" = "9.5: `table[i & 3]` is given an index 4, which is the next variable"
+"mips/library.exe function forgotten" = "9.5: nothing refers to it, and MIPS has no prologue to know it by"
+"ppc64le/library.* const *" = "9.5: a constant two instructions make"
+"ppc64le/library.exe args many" = "9.5: its call goes to the local entry, 8 bytes in"
+"ppc64le/library.exe calls *" = "9.5: calls go to the local entry, 8 bytes in"
+"ppc64le/library.exe function *" = "9.5: a function cut in two at its local entry, 8 bytes in"
+"ppc64le/library.so args many" = "9.5: calls through the linker's stubs"
+"ppc64le/library.so calls *" = "9.5: calls through the linker's stubs"
+"thumb/library.so calls *" = "9.5: jumps through the linker's veneers to its stubs"
+"x86/library.so args many" = "9.5: four arguments pushed at once from a constant in memory"

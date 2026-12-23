@@ -1,0 +1,71 @@
+"""python -m retruth build | run TOOL [FILTER...]"""
+
+import fnmatch
+import json
+import sys
+import time
+import tomllib
+from collections import Counter
+
+from . import ROOT, build
+from .check import check
+from .tools import TOOLS
+
+
+def run(name: str, filters: list[str]) -> int:
+    known = tomllib.loads((ROOT / "known" / f"{name}.toml").read_text()).get("known", {})
+    files = sorted(p.with_suffix("") for p in (ROOT / "bin").glob("*/*.json"))
+    files = [f for f in files if not filters or any(p in f"{f.parent.name}/{f.name}" for p in filters)]
+    if not files:
+        raise SystemExit("no program matches")
+    tool = TOOLS[name]()
+    print(tool.version())
+    count, used, bad = Counter(), set(), 0
+    asked = []
+    try:
+        for file in files:
+            t = time.monotonic()
+            truth = json.loads(file.with_name(file.name + ".json").read_text())
+            where = f"{file.parent.name}/{file.name}"
+            tool.open(file, truth["base"])
+            try:
+                results = list(check(tool, truth))
+            finally:
+                tool.close()
+            wrong = 0
+            for question, problem in results:
+                full = f"{where} {question}"
+                asked.append(full)
+                gap = next((k for k in known if fnmatch.fnmatchcase(full, k)), None)
+                if problem and gap:
+                    used.add(gap)
+                    count["known"] += 1
+                elif problem:
+                    wrong += 1
+                    print(f"WRONG  {full}: {problem}")
+                else:
+                    count["right"] += 1
+            count["wrong"] += wrong
+            print(f"{where}: {len(results) - wrong} of {len(results)}, {time.monotonic() - t:.0f} s")
+    finally:
+        tool.end()
+    for gap in known.keys() - used:  # answered now: take it off the list
+        if any(fnmatch.fnmatchcase(q, gap) for q in asked):
+            bad += 1
+            print(f"FIXED  {gap}: remove it from known/{name}.toml")
+    print(f"{count['right']} right, {count['wrong']} wrong, {count['known']} known gaps")
+    return 1 if bad or count["wrong"] else 0
+
+
+def main() -> int:
+    match sys.argv[1:]:
+        case ["build"]:
+            build.main()
+            return 0
+        case ["run", name, *filters] if name in TOOLS:
+            return run(name, filters)
+    print(__doc__, file=sys.stderr)
+    return 2
+
+
+sys.exit(main())

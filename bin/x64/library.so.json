@@ -1,0 +1,76 @@
+{
+ "args": {
+  "many": [17, 34, 51, 68, 85, 102, 119, 136, 153, 170]
+ },
+ "base": 0,
+ "calls": {
+  "call_many": [6729],
+  "entry_of": [6590, 6667],
+  "far": [6598, 6680],
+  "follow": [6750],
+  "forgotten": [],
+  "kind": [6708],
+  "many": [6435],
+  "mark": [6515, 6556, 6648],
+  "near": [6582, 6689],
+  "pick": [6574, 6658],
+  "pointed": [],
+  "select": [6539, 6611, 6638],
+  "selected": [6742],
+  "start": [],
+  "tally": [6293, 6532],
+  "walk": [6211, 6223, 6718]
+ },
+ "const": {
+  "0x12345": ["far"],
+  "0x54321": ["near"]
+ },
+ "data": {
+  "count": [15616, 4],
+  "current": [15608, 8],
+  "hook": [15472, 8],
+  "table": [15456, 16]
+ },
+ "functions": {
+  "call_many": [6384, 63, 0],
+  "entry_of": [6128, 14, 0],
+  "far": [6048, 7, 0],
+  "follow": [6112, 7, 0],
+  "forgotten": [6464, 11, 0],
+  "kind": [6480, 144, 0],
+  "many": [6256, 118, 0],
+  "mark": [6096, 15, 0],
+  "near": [6064, 15, 0],
+  "pick": [6080, 16, 0],
+  "pointed": [6448, 8, 0],
+  "select": [6144, 11, 0],
+  "selected": [6160, 11, 0],
+  "start": [6624, 159, 0],
+  "tally": [6176, 10, 0],
+  "walk": [6192, 49, 0]
+ },
+ "mem": {
+  "follow": [
+   ["read", 80, 8],
+   ["read", 0, 4]
+  ],
+  "mark": [
+   ["write", 4, 2]
+  ],
+  "pick": [
+   ["read", 60, 4],
+   ["read", 24, 1]
+  ]
+ },
+ "stubs": [],
+ "text": [6048, 6783],
+ "through": {
+  "pointed": ["start"]
+ },
+ "uses": {
+  "count": ["tally"],
+  "current": ["select", "selected"],
+  "hook": ["start"],
+  "table": ["entry_of"]
+ }
+}

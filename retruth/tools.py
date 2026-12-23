@@ -1,0 +1,123 @@
+"""rda and gd as one: the same questions, and rows in one form.
+
+The two take the same commands and give nearly the same fields. What differs
+is here and nowhere else.
+"""
+
+import json
+import os
+import shutil
+import subprocess
+import tempfile
+from pathlib import Path
+from typing import ClassVar
+
+
+class Tool:
+    name = ""
+    mem: tuple[str, ...]  # the command that lists the accesses of a function, F
+    dirs: ClassVar[dict[str, str]]  # what keeps it out of the user's own files
+
+    def __init__(self):
+        self.command = os.environ.get(self.name.upper(), self.name)
+        # not under a directory whose name starts with a dot: Ghidra refuses it
+        self.dir = Path(tempfile.mkdtemp(prefix="retruth-"))
+        self.work = self.dir / "work"
+        self.work.mkdir()
+        self.env = os.environ | {k: str(self.dir / v) for k, v in self.dirs.items()}
+        self.program = ""
+        self.base = 0
+
+    def run(self, *args) -> str:
+        which = ["-d", self.program] if self.program and args[0] != "open" else []
+        p = subprocess.run(
+            [self.command, *which, *map(str, args)],
+            check=False,
+            cwd=self.work,
+            env=self.env,
+            capture_output=True,
+            text=True,
+        )
+        if p.returncode:
+            raise ToolError(p.stderr.strip().split("\n")[0])
+        return p.stdout
+
+    def rows(self, *args) -> list[dict]:
+        return [json.loads(line) for line in self.run(*args, "--limit", 0, "-o", "jsonl").splitlines()]
+
+    def version(self) -> str:
+        return self.run("--version").split("\n")[0]
+
+    def open(self, file: Path, base: int) -> None:
+        """Opens a copy of `file`, whose lowest address is `base`."""
+        self.program = f"{file.parent.name}-{file.name}"
+        shutil.copy(file, self.work / self.program)
+        self.run("open", self.program, "-q")
+        self.base = self.lowest(json.loads(self.run("info", "--json"))) - base
+
+    def lowest(self, info: dict) -> int:
+        return int(info["imagebase"], 16)
+
+    def close(self) -> None:
+        self.run("close", "-q")
+
+    def end(self) -> None:
+        shutil.rmtree(self.dir)
+
+    # ── the questions; addresses are the file's own ──
+
+    def at(self, address: int) -> str:
+        return hex(address + self.base)
+
+    def _address(self, text: str) -> int:
+        return int(text, 16) - self.base
+
+    def functions(self) -> dict[int, int]:
+        return {self._address(r["address"]): r["size"] for r in self.rows("fn", "ls")}
+
+    def refs(self, address: int) -> list[int]:
+        """Where `address` is referred to from."""
+        return [self._address(r["from"]) for r in self.rows("xref", "to", self.at(address))]
+
+    def const(self, value: str) -> list[int]:
+        return [self._address(r["address"]) for r in self.rows("find", "const", value)]
+
+    def args(self, address: int) -> list[list[str]]:
+        """Each call's arguments, as text."""
+        rows = self.rows("find", "calls", self.at(address), "--args")
+        return [[r[k] for k in sorted((k for k in r if k.startswith("arg")), key=lambda k: int(k[3:]))] for r in rows]
+
+    def accesses(self, address: int) -> list[tuple[str, int, int]]:
+        """(read or write, offset, size) of each access in a function."""
+        how = {"load": "read", "store": "write"}
+        rows = self.rows(*(self.at(address) if a == "F" else a for a in self.mem))
+        return [(how.get(r["kind"], r["kind"]), int(r.get("offset", "0"), 16), r["size"]) for r in rows]
+
+
+class ToolError(Exception):
+    pass
+
+
+class Rda(Tool):
+    name = "rda"
+    mem = ("fn", "mem", "F")
+    dirs: ClassVar = {
+        "XDG_DATA_HOME": "data",
+        "XDG_CACHE_HOME": "cache",
+        "XDG_CONFIG_HOME": "config",
+        "IDA_NEXUS_STATE_DIR": "nexus",
+    }
+
+
+class Gd(Tool):
+    name = "gd"
+    mem = ("dec", "F", "--refs")
+    dirs: ClassVar = {
+        "XDG_STATE_HOME": "state",
+        "XDG_CACHE_HOME": "cache",
+        "XDG_CONFIG_HOME": "config",
+        "GHIDRA_PROJECTS_DIR": "projects",
+    }
+
+
+TOOLS = {"rda": Rda, "gd": Gd}

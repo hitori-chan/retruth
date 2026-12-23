@@ -1,0 +1,69 @@
+# retruth
+
+Checks what [rda](../rda) and [gd](../gd) say about programs whose answers
+are known: which functions there are, who calls them, who uses a variable
+or a constant, what a call passes, which members a function reads. It
+tests answers, not decompiled C.
+
+## Use
+
+```
+python -m retruth run rda              # every program
+python -m retruth run gd x64/ so       # those whose TARGET/PROGRAM has one of these
+RDA=~/repo/rda/target/debug/rda python -m retruth run rda
+```
+
+A run needs Python 3.11 and the tool. It works in a scratch directory of
+its own, never in your databases or projects. Each wrong answer is a
+line; the exit code is 1 if there is one that `known/` doesn't list, or
+one it lists that is now right.
+
+## Where the answers come from
+
+Never from rda or gd. `python -m retruth build` compiles each program in
+`src/` for each target as a library (`.so`) and a program (`.exe`, also
+ELF), takes the answers from that build, and only then strips it:
+
+| Question | Answer from |
+|---|---|
+| `function`: where each starts and how long it is, and that there are no others | the symbols |
+| `calls`: every site that calls a function, and no other | the linker's relocations |
+| `uses`: every function that uses a variable, and no other | the same |
+| `const`: the functions that have a constant | a `//?` line |
+| `args`: what the one call of a function passes | a `//?` line |
+| `mem`: each member a function reads or writes, its offset and size | a `//?` line, and `offsetof` for the target |
+
+A `//?` line stands beside the function it is about:
+
+```c
+//? mem pick: read dev.in[2].b[1], read dev.in[*].c
+//? const 0x12345: far
+//? args many: 0x11 0x22 0x33
+```
+
+The build stops if the compiler removed what a line speaks of. A function
+with a `mem` line uses no global variable.
+
+The binaries and their answers are in `bin/`, with the compiler, the flags
+and each file's hash in `bin/built.json`. Building needs Clang, LLVM's
+tools and lld (Rust's will do).
+
+## Known gaps
+
+`known/rda.toml` and `known/gd.toml` list what a tool gets wrong for now:
+
+```toml
+"ppc64le/library.* const *" = "9.5: a constant two instructions make"
+```
+
+A gap needs a reason and the version of IDA or Ghidra it was seen with. Name
+the question as closely as you can: a pattern hides what it matches.
+
+## Layout
+
+| | |
+|---|---|
+| `src/` | the programs |
+| `retruth/build.py` | the targets, the build and its answers |
+| `retruth/tools.py` | rda and gd as one; every difference between them |
+| `retruth/check.py` | the questions |

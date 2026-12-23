@@ -1,0 +1,91 @@
+"""Asks a tool about a program, and compares what it says with the answers."""
+
+from collections import Counter
+
+from .tools import Tool, ToolError
+
+
+def check(tool: Tool, truth: dict):
+    """(question, what is wrong or None) for each question there is."""
+    lo, hi = truth["text"]
+    functions = {n: (at, size) for n, (at, size, _) in truth["functions"].items()}
+
+    def holder(address: int) -> str:
+        return next((n for n, (a, size) in functions.items() if a <= address < a + size), hex(address))
+
+    def stub(address: int) -> bool:  # the linker's code between functions
+        return any(a <= address < a + size for a, size in truth["stubs"])
+
+    def differ(want, got) -> str | None:
+        want, got = Counter(want), Counter(got)
+        missing, extra = sorted((want - got).elements()), sorted((got - want).elements())
+        parts = [
+            f"{what} {', '.join(map(str, rows))}" for what, rows in (("missing", missing), ("extra", extra)) if rows
+        ]
+        return "; ".join(parts) or None
+
+    def ask(question, answer):
+        try:
+            return question, answer()
+        except ToolError as e:
+            return question, f"refused: {e}"
+
+    found = tool.functions()
+    for name, (at, size, tail) in truth["functions"].items():
+        got = found.get(at)
+        wrong = "missing" if got is None else f"{got} bytes, not {size}"
+        # with its constants or without, and without the padding before them
+        right = got == size or got is not None and size - tail - 4 < got <= size - tail
+        yield f"function {name}", None if right else wrong
+    mine = {at for at, _ in functions.values()}
+    extra = [hex(a) for a in found if lo <= a < hi and a not in mine and not stub(a)]
+    yield "function (no others)", f"extra {', '.join(extra)}" if extra else None
+
+    for name, sites in truth["calls"].items():
+
+        def calls(name=name, sites=sites):
+            # a relocation is inside the instruction it is for, or on it
+            got = [a for a in tool.refs(functions[name][0]) if lo <= a < hi and not stub(a)]
+            got = {next((s for s in sites if 0 <= s - a < 8), a) for a in got}
+            through = truth["through"].get(name, [])
+            got = {a for a in got if a in sites or holder(a) not in through}
+            return differ([_loc(s, functions) for s in sites], [_loc(a, functions) for a in got])
+
+        yield ask(f"calls {name}", calls)
+    for name, users in truth["uses"].items():
+        at = truth["data"][name][0]
+        yield ask(
+            f"uses {name}", lambda at=at, users=users: differ(users, {holder(a) for a in tool.refs(at) if lo <= a < hi})
+        )
+    for value, users in truth["const"].items():
+        yield ask(
+            f"const {value}", lambda v=value, u=users: differ(u, {holder(a) for a in tool.const(v) if lo <= a < hi})
+        )
+    for name, values in truth["args"].items():
+
+        def args(name=name, values=values):
+            got = tool.args(functions[name][0])
+            return None if [[_int(a) for a in row] for row in got] == [values] else f"got {got}"
+
+        yield ask(f"args {name}", args)
+    for name, rows in truth["mem"].items():
+
+        def mem(name=name, rows=rows):
+            text = "{} {:#x} ({} bytes)".format
+            return differ([text(*r) for r in rows], [text(*r) for r in tool.accesses(functions[name][0])])
+
+        yield ask(f"mem {name}", mem)
+
+
+def _loc(address: int, functions: dict) -> str:
+    for name, (at, size) in functions.items():
+        if at <= address < at + size:
+            return f"{name}+{address - at:#x}"
+    return hex(address)
+
+
+def _int(text: str):
+    try:
+        return int(text, 0)
+    except ValueError:
+        return text
