@@ -63,9 +63,9 @@ class Tool:
 
     def end(self) -> None:
         """Leaves nothing behind: no process of the tool's, and no files."""
+        self.program = ""  # it may not have opened
         try:
-            if self.program:
-                self.close()
+            self.close()
         except ToolError:
             pass  # closed already
         shutil.rmtree(self.dir)

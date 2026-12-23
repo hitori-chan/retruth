@@ -9,7 +9,7 @@ from collections import Counter
 
 from . import ROOT, build
 from .check import check
-from .tools import TOOLS
+from .tools import TOOLS, ToolError
 
 
 def run(name: str, filters: list[str]) -> int:
@@ -27,11 +27,15 @@ def run(name: str, filters: list[str]) -> int:
             t = time.monotonic()
             truth = json.loads(file.with_name(file.name + ".json").read_text())
             where = f"{file.parent.name}/{file.name}"
-            tool.open(file, truth["base"])
             try:
-                results = list(check(tool, truth))
-            finally:
-                tool.close()
+                tool.open(file, truth["base"])
+            except ToolError as e:
+                results = [("opens", str(e))]
+            else:
+                try:
+                    results = list(check(tool, truth))
+                finally:
+                    tool.close()
             wrong = 0
             for question, problem in results:
                 full = f"{where} {question}"
