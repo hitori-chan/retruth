@@ -111,8 +111,24 @@ def sections(pe: Path) -> list[tuple[str, int, bytes]]:
     return [("", base, b""), *out]
 
 
-def answers(run, tmp: Path, target: str) -> dict:
-    """What the object file and the map say, as `build.answers` says it."""
+def dead_traps(code: bytes, relocs: list, never: set[str], target: str) -> int:
+    """How many bytes of an ARM64 function are the `brk #1` Clang puts after a
+    call that never returns, which nothing runs."""
+    if target != "winarm64":
+        return 0
+    n = 0
+    for at in range(4, len(code), 4):
+        before, word = struct.unpack_from("<II", code, at - 4)
+        if word != 0xD4200020 or not (before >> 26 == 0x25 or before & 0xFFFFFC1F == 0xD63F0000):  # bl, blr
+            continue
+        called = [s for where, kind, s in relocs if where < at and (kind == 3 or s.startswith("__imp_"))]
+        n += 4 * bool(called and called[-1].removeprefix("__imp_") in never)
+    return n
+
+
+def answers(run, tmp: Path, target: str, never: set[str], nops: dict[int, int]) -> dict:
+    """What the object file and the map say, as `build.answers` says it. Those
+    named in `never` don't return, and nothing runs the `nops`."""
     _, call_types, address_types = TARGETS[target]
     obj, pe = Object(tmp / "a.o"), sections(tmp / "a")
     text = next((at, at + len(code)) for name, at, code in pe if name == ".text")
@@ -148,6 +164,14 @@ def answers(run, tmp: Path, target: str) -> dict:
             elif holder in data and symbol in functions:
                 held[symbol].add(holder)
     through = {f: sorted(set().union(*(uses[v] for v in vs))) for f, vs in held.items() if vs}
+    file = {name: (at, code) for name, at, code in pe}[".text"]
+    relocs_of = {home[s]: sorted(r[3]) for s, r in obj.sections.items() if home.get(s) in functions}
+
+    def unrun(name: str, at: int, size: int) -> int:
+        code = file[1][at - file[0] :][:size]
+        aligned = sum(n for a, n in nops.items() if at <= a < at + size)
+        return aligned + dead_traps(code, relocs_of[name], never, target)
+
     mine = {at for at, _ in functions.values()}
     others = {at for at in mapped.values() if text[0] <= at < text[1] and at not in mine}  # the linker's
     vtables = {}
@@ -161,7 +185,7 @@ def answers(run, tmp: Path, target: str) -> dict:
         "base": pe[0][1],
         "vtables": vtables,
         "text": list(text),
-        "functions": {n: (at, size, 0) for n, (at, size) in functions.items()},
+        "functions": {n: (at, size, unrun(n, at, size)) for n, (at, size) in functions.items()},
         "stubs": sorted((at, 6) for at in others),
         "data": data,
         "calls": {f: sorted(set(at)) for f, at in calls.items()},

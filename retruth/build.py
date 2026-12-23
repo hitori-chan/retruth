@@ -119,7 +119,7 @@ def no_code(at: int, size: int, target: str, marks: dict, code: bytes, ended: se
 def never_run(elf: Path, target: str) -> dict[int, int]:
     """The `nop`s behind a jump, which align the loop after them: where each
     is, and how long. x86 and PowerPC have them."""
-    jump = {"x86": "jmp", "x64": "jmp", "ppc64le": "b"}.get(target)
+    jump = {"x86": "jmp", "x64": "jmp", "win32": "jmp", "win64": "jmp", "ppc64le": "b"}.get(target)
     if not jump:
         return {}
     rows = re.findall(
@@ -353,6 +353,10 @@ def declared(src: Path, target: str, flags: list, tmp: Path) -> dict:
     return out | never_return(text, bodies) | {"strings": literals(text, tmp / "a", target)}
 
 
+def not_returning(said: dict) -> set[str]:
+    return {*said["stops"], *(f for f, stops in said["imports"].items() if stops)}
+
+
 def build(src: Path, target: str, kind: str) -> tuple[str, str]:
     """The file's name under `bin/`, and its hash."""
     windows = target in coff.TARGETS
@@ -369,13 +373,13 @@ def build(src: Path, target: str, kind: str) -> tuple[str, str]:
         compiled(src, target, kind, flags + compile_flags, tmp)
         if windows:
             coff.link(run, linker(), target, kind, tmp)
-            truth = coff.answers(run, tmp, target) | declared(src, target, flags + compile_flags, tmp)
+            said = declared(src, target, flags + compile_flags, tmp)
+            truth = coff.answers(run, tmp, target, not_returning(said), never_run(tmp / "a", target)) | said
             shutil.copy(tmp / "a", out)
         else:
             run(linker(), *link_flags, "--emit-relocs", tmp / "a.o", "-o", tmp / "a")
             said = declared(src, target, flags + compile_flags, tmp)
-            never = {*said["stops"], *(f for f, stops in said["imports"].items() if stops)}
-            truth = answers(tmp / "a", tmp / "a.o", target, never) | said
+            truth = answers(tmp / "a", tmp / "a.o", target, not_returning(said)) | said
             # rustc's own `-C strip` leaves the note that says whose the program is
             keep = ["--keep-section=.comment"] if src.suffix == ".rs" else []
             run("llvm-strip", "--strip-all", *keep, tmp / "a", "-o", out)
