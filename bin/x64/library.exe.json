@@ -21,6 +21,7 @@
   "tally": [2101909, 2102139],
   "walk": [2101827, 2101839, 2102334]
  },
+ "class": {},
  "const": {
   "0x12345": ["far"],
   "0x54321": ["near"]
@@ -77,5 +78,6 @@
   "current": ["select", "selected"],
   "hook": ["start"],
   "table": ["entry_of"]
- }
+ },
+ "vtables": {}
 }

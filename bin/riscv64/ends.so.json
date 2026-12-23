@@ -17,6 +17,7 @@
   "two": [6866],
   "warns": [6836]
  },
+ "class": {},
  "const": {},
  "data": {
   ".L.str": [1848, 11],
@@ -58,5 +59,6 @@
   ".L.str.1": ["checked"],
   ".L.str.2": ["refuse"],
   "hook": ["start"]
- }
+ },
+ "vtables": {}
 }

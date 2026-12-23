@@ -46,6 +46,8 @@ A `//?` line stands beside the function it is about:
 //? mem pick: read dev.in[2].b[1], read dev.in[*].c
 //? const 0x12345: far
 //? args many: 0x11 0x22 0x33
+| `class`: each class with its direct bases, and no other | a `//?` line |
+| `slots`: where each slot of a class's vtables is, and the function it holds | the symbols and the linker's relocations |
 //? switch kind: 0 1 2 3
 ```
 

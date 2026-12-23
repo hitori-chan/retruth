@@ -22,6 +22,7 @@
   "use": [70170, 70212, 70250, 70268, 70294, 70336, 70402, 70456],
   "warns": [70564]
  },
+ "class": {},
  "const": {},
  "data": {
   ".L.str": [65936, 11],
@@ -66,5 +67,6 @@
   ".L.str.2": ["refuse"],
   "hook": ["start"],
   "noted": ["complain", "note", "report", "stop", "use"]
- }
+ },
+ "vtables": {}
 }

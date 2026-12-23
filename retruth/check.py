@@ -103,6 +103,8 @@ def check(tool: Tool, truth: dict):
             return differ(values, [v for v in asked if tool.has_case(functions[name][0], v)])
 
         yield ask(f"switch {name}", switch)
+    if truth["class"]:
+        yield from classes(tool, truth)
     for name, rows in truth["mem"].items():
 
         def mem(name=name, rows=rows):
@@ -110,6 +112,32 @@ def check(tool: Tool, truth: dict):
             return differ([text(*r) for r in rows], [text(*r) for r in tool.accesses(functions[name][0])])
 
         yield ask(f"mem {name}", mem)
+
+
+def classes(tool: Tool, truth: dict):
+    """What the type information says: the program's classes and no others,
+    the direct bases of each, and every slot of its vtables."""
+    try:
+        found = tool.classes()
+    except ToolError as e:
+        yield "class (no others)", f"refused: {e}"
+        return
+    extra = sorted(set(found) - set(truth["class"]) - set(truth["vtables"]))
+    yield "class (no others)", f"extra {', '.join(extra)}" if extra else None
+    for name, bases in truth["class"].items():
+        got = found.get(name)
+        yield f"class {name}", None if got == bases else "missing" if got is None else f"bases {got}, not {bases}"
+        want = [tuple(s) for s in truth["vtables"].get(name, [])]
+        if not want:
+            continue  # abstract: the compiler made none
+        try:
+            got = tool.slots(name)
+            # a tool may say what a slot holds by name alone
+            wrong = [f"{at:#x}" for at, f in want if at not in got or got[at] not in (None, f)]
+            wrong += [f"extra {at:#x}" for at in got if at not in dict(want)]
+        except ToolError as e:
+            wrong = [f"refused: {e}"]
+        yield f"slots {name}", ", ".join(wrong) or None
 
 
 def _loc(address: int, functions: dict) -> str:

@@ -44,6 +44,7 @@ KINDS = {
     "exe": (["-fno-pic", "-fno-asynchronous-unwind-tables", "-fno-unwind-tables"], ["-static", "-e", "start"]),
 }
 FLAGS = ["-O2", "-ffreestanding", "-fno-stack-protector", "-ffunction-sections", "-fdata-sections"]
+CXX_FLAGS = ["-std=c++20", "-fno-exceptions"]
 
 
 def run(*args) -> str:
@@ -71,11 +72,13 @@ def readobj(path, *options) -> dict:
 
 def answers_in(source: str) -> list[tuple[str, str, str]]:
     """The `//? KIND SUBJECT: ANSWER` lines."""
-    return re.findall(r"^//\? (\w+) (.+?): (.+)$", source, re.MULTILINE)
+    return re.findall(r"^//\? (\w+) (.+?):(?: (.+))?$", source, re.MULTILINE)
 
 
 def offsets(src: Path, flags: list, members: list[str], tmp: Path) -> dict:
     """Where each `STRUCT.MEMBER` is in this target, and its size."""
+    if not members:
+        return {}
     exprs = []
     for m in members:
         struct, path = m.replace("[*]", "[0]").split(".", 1)
@@ -118,6 +121,7 @@ def answers(elf: Path, obj: Path, target: str) -> dict:
 
     marks = {s["Value"]: s["Name"]["Name"][:2] for s in symbols if s["Name"]["Name"][:2] in ("$a", "$t", "$d")}
     code, data = named("Function"), named("Object")
+    tables = {n: data.pop(n) for n in list(data) if n.startswith("_ZT")}  # C++'s vtables and type information
     if target == "thumb":  # the lowest bit says Thumb
         code = {n: (at & ~1, size) for n, (at, size) in code.items()}
     functions = {n: v for n, v in code.items() if n in mine}
@@ -150,8 +154,10 @@ def answers(elf: Path, obj: Path, target: str) -> dict:
             for v, (a, size) in data.items():
                 if a <= at < a + size:
                     through[symbol] |= uses[v]
+    at_word = {at: symbol for rows in relocs.values() for at, _, symbol, _ in rows}
     return {
         "base": base,
+        "vtables": vtables(tables, at_word, functions, 8 if "64" in target else 4),
         "text": [text["Address"], text["Address"] + text["Size"]],
         "functions": {n: (at, size, tail(n, at, size, target, marks)) for n, (at, size) in functions.items()},
         "stubs": stubs,
@@ -160,6 +166,22 @@ def answers(elf: Path, obj: Path, target: str) -> dict:
         "through": {f: sorted(fs) for f, fs in through.items() if fs},
         "uses": {v: sorted(fs) for v, fs in uses.items()},
     }
+
+
+def vtables(tables: dict, at_word: dict, functions: dict, word: int) -> dict:
+    """Each class's vtables: a `_ZTV` symbol has one after another, each with
+    how far into the object it is, the class's type, and the functions."""
+    names = [n for n in tables if n.startswith("_ZTV")]
+    out = {}
+    for name in names:
+        at, size = tables[name]
+        slots = {}
+        for a in range(at, at + size, word):
+            symbol = at_word.get(a)
+            if symbol in functions:
+                slots[a] = functions[symbol][0]
+        out[run("llvm-cxxfilt", name).strip().removeprefix("vtable for ")] = sorted(slots.items())
+    return out
 
 
 def optimized(src: Path, flags: list, tmp: Path) -> tuple[str, dict[str, str]]:
@@ -212,7 +234,7 @@ def survives(src: Path, bodies: dict[str, str], claims: dict) -> None:
 
 def declared(src: Path, flags: list, tmp: Path) -> dict:
     """The answers in the source, for one target."""
-    out = {"const": {}, "args": {}, "mem": {}, "switch": {}}
+    out = {"const": {}, "args": {}, "mem": {}, "switch": {}, "class": {}}
     lines = answers_in(src.read_text())
     accesses = {f: [a.strip().split() for a in text.split(",")] for kind, f, text in lines if kind == "mem"}
     at = offsets(src, flags, sorted({m for rows in accesses.values() for _, m in rows}), tmp)
@@ -221,6 +243,8 @@ def declared(src: Path, flags: list, tmp: Path) -> dict:
             out["mem"][subject] = [(how, *at[m]) for how, m in accesses[subject]]
         elif kind == "const":
             out["const"][subject] = text.split()
+        elif kind == "class":
+            out["class"][subject] = text.split()
         elif kind in ("args", "switch"):
             out[kind][subject] = [int(v, 0) for v in text.split()]
         else:
@@ -233,6 +257,8 @@ def declared(src: Path, flags: list, tmp: Path) -> dict:
 def build(src: Path, target: str, kind: str) -> tuple[str, str]:
     """The file's name under `bin/`, and its hash."""
     flags, _ = TARGETS[target]
+    if src.suffix == ".cpp":
+        flags = flags + CXX_FLAGS
     compile_flags, link_flags = KINDS[kind]
     out = ROOT / "bin" / target / f"{src.stem}.{kind}"
     out.parent.mkdir(parents=True, exist_ok=True)

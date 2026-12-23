@@ -1,0 +1,123 @@
+{
+ "args": {},
+ "base": 268435456,
+ "calls": {
+  "_ZN10__cxxabiv117__class_type_info1aEv": [],
+  "_ZN10__cxxabiv120__si_class_type_info1aEv": [],
+  "_ZN10__cxxabiv121__vmi_class_type_info1aEv": [],
+  "_ZN2io3LogIiE5writeEj": [],
+  "_ZN2io4File4readEj": [],
+  "_ZN2io4File5closeEv": [],
+  "_ZN2io4File5writeEj": [],
+  "_ZN4Deep4nameEv": [],
+  "_ZN4Deep5depthEv": [],
+  "_ZN5Shape4nameEv": [],
+  "_ZN6Reader4peekEv": [],
+  "_ZN6Reader4readEj": [],
+  "_ZN6Square4areaEv": [],
+  "_ZN6Writer5flushEv": [],
+  "_ZN6Writer5writeEj": [],
+  "_ZThn16_N2io3LogIiE5writeEj": [],
+  "_ZThn16_N2io4File5writeEj": [],
+  "__cxa_pure_virtual": [],
+  "make": [268502616],
+  "note": [268501744, 268501788, 268501824, 268501868, 268501904, 268501956, 268502004, 268502044, 268502656, 268502704, 268502756, 268502796, 268502828, 268502860],
+  "start": [],
+  "use_reader": [268502472, 268502500],
+  "use_shape": [268502528, 268502540],
+  "use_writer": [268502488, 268502516]
+ },
+ "class": {
+  "Deep": ["Square"],
+  "Reader": [],
+  "Shape": [],
+  "Square": ["Shape"],
+  "Writer": [],
+  "io::File": ["Reader", "Writer"],
+  "io::Log<int>": ["io::File"]
+ },
+ "const": {},
+ "data": {
+  "sink": [268634552, 4]
+ },
+ "functions": {
+  "_ZN10__cxxabiv117__class_type_info1aEv": [268501648, 16, 12],
+  "_ZN10__cxxabiv120__si_class_type_info1aEv": [268501664, 16, 12],
+  "_ZN10__cxxabiv121__vmi_class_type_info1aEv": [268501680, 16, 12],
+  "_ZN2io3LogIiE5writeEj": [268502640, 36, 12],
+  "_ZN2io4File4readEj": [268501888, 36, 12],
+  "_ZN2io4File5closeEv": [268502032, 32, 12],
+  "_ZN2io4File5writeEj": [268501936, 40, 12],
+  "_ZN4Deep4nameEv": [268502784, 32, 12],
+  "_ZN4Deep5depthEv": [268502816, 32, 12],
+  "_ZN5Shape4nameEv": [268502848, 32, 12],
+  "_ZN6Reader4peekEv": [268501776, 32, 12],
+  "_ZN6Reader4readEj": [268501728, 36, 12],
+  "_ZN6Square4areaEv": [268502736, 40, 12],
+  "_ZN6Writer5flushEv": [268501856, 32, 12],
+  "_ZN6Writer5writeEj": [268501808, 36, 12],
+  "_ZThn16_N2io3LogIiE5writeEj": [268502688, 36, 12],
+  "_ZThn16_N2io4File5writeEj": [268501984, 40, 12],
+  "__cxa_pure_virtual": [268501632, 16, 12],
+  "make": [268502304, 292, 12],
+  "note": [268501696, 32, 12],
+  "start": [268502608, 28, 12],
+  "use_reader": [268502064, 80, 12],
+  "use_shape": [268502224, 80, 12],
+  "use_writer": [268502144, 80, 12]
+ },
+ "imports": {},
+ "mem": {},
+ "stops": ["__cxa_pure_virtual"],
+ "stubs": [],
+ "switch": {},
+ "text": [268501632, 268502880],
+ "through": {},
+ "uses": {
+  "sink": ["note"]
+ },
+ "vtables": {
+  "Deep": [
+   [268568888, 268502736],
+   [268568896, 268502784],
+   [268568904, 268502816]
+  ],
+  "Reader": [
+   [268568552, 268501728],
+   [268568560, 268501776]
+  ],
+  "Square": [
+   [268568992, 268502736],
+   [268569000, 268502848]
+  ],
+  "Writer": [
+   [268568600, 268501808],
+   [268568608, 268501856]
+  ],
+  "__cxxabiv1::__class_type_info": [
+   [268568432, 268501648]
+  ],
+  "__cxxabiv1::__si_class_type_info": [
+   [268568472, 268501664]
+  ],
+  "__cxxabiv1::__vmi_class_type_info": [
+   [268568512, 268501680]
+  ],
+  "io::File": [
+   [268568648, 268501888],
+   [268568656, 268501776],
+   [268568664, 268501936],
+   [268568672, 268502032],
+   [268568696, 268501984],
+   [268568704, 268501856]
+  ],
+  "io::Log<int>": [
+   [268568784, 268501888],
+   [268568792, 268501776],
+   [268568800, 268502640],
+   [268568808, 268502032],
+   [268568832, 268502688],
+   [268568840, 268501856]
+  ]
+ }
+}

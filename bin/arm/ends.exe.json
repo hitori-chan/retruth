@@ -22,6 +22,7 @@
   "use": [131524, 131564, 131604, 131624, 131656, 131696, 131760, 131828],
   "warns": [131956]
  },
+ "class": {},
  "const": {},
  "data": {
   ".L.str": [65796, 11],
@@ -66,5 +67,6 @@
   ".L.str.2": ["refuse"],
   "hook": ["start"],
   "noted": ["complain", "note", "report", "stop", "use"]
- }
+ },
+ "vtables": {}
 }

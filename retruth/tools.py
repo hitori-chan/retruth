@@ -15,7 +15,6 @@ from typing import ClassVar
 
 class Tool:
     name = ""
-    mem: tuple[str, ...]  # the command that lists the accesses of a function, F
     dirs: ClassVar[dict[str, str]]  # what keeps it out of the user's own files
 
     def __init__(self):
@@ -114,8 +113,17 @@ class Tool:
     def accesses(self, address: int) -> list[tuple[str, int, int]]:
         """(read or write, offset, size) of each access in a function."""
         how = {"load": "read", "store": "write"}
-        rows = self.rows(*(self.at(address) if a == "F" else a for a in self.mem))
+        rows = self.rows("fn", "mem", self.at(address))
         return [(how.get(r["kind"], r["kind"]), int(r.get("offset", "0"), 16), r["size"]) for r in rows]
+
+    def classes(self) -> dict[str, list[str]]:
+        """Each class's direct bases."""
+        return {r["class"]: r.get("bases", []) for r in self.rows("class", "ls")}
+
+    def slots(self, name: str) -> dict[int, int | None]:
+        """Where each slot of a class's vtables is, and the function it holds."""
+        rows = self.rows("class", "slots", name)
+        return {self._address(r["cell"]): self._address(r["address"]) for r in rows}
 
 
 class ToolError(Exception):
@@ -124,7 +132,6 @@ class ToolError(Exception):
 
 class Rda(Tool):
     name = "rda"
-    mem = ("fn", "mem", "F")
     dirs: ClassVar = {
         "XDG_DATA_HOME": "data",
         "XDG_CACHE_HOME": "cache",
@@ -132,10 +139,14 @@ class Rda(Tool):
         "IDA_NEXUS_STATE_DIR": "nexus",
     }
 
+    def slots(self, name: str) -> dict[int, int | None]:
+        # a slot has its function's name alone
+        at = {r["name"]: self._address(r["address"]) for r in self.rows("fn", "ls")}
+        return {self._address(r["address"]): at.get(r["target"]) for r in self.rows("class", "slots", name)}
+
 
 class Gd(Tool):
     name = "gd"
-    mem = ("dec", "F", "--refs")
     dirs: ClassVar = {
         "XDG_STATE_HOME": "state",
         "XDG_CACHE_HOME": "cache",

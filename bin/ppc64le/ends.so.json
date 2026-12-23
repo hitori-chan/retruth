@@ -17,6 +17,7 @@
   "two": [69072],
   "warns": [69012]
  },
+ "class": {},
  "const": {},
  "data": {
   "hook": [200976, 8]
@@ -71,5 +72,6 @@
  },
  "uses": {
   "hook": ["start"]
- }
+ },
+ "vtables": {}
 }
