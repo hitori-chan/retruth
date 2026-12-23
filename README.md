@@ -44,6 +44,7 @@ and only then strips it:
 | `gaps`: no code is outside every function, but for padding | the symbols |
 | `stops`: each function that never returns, and no other | the compiler's optimized code, which has a return or none |
 | `const`: the functions that have a constant | a `//?` line |
+| `string`: each literal is a string of its own, and nothing else is one there | the compiler's optimized code; where it is, the build |
 | `args`: what the one call of a function passes | a `//?` line |
 | `switch`: every case of a switch, and no other | a `//?` line |
 | `class`: each class with its direct bases, and no other | a `//?` line |
@@ -67,7 +68,11 @@ with a `mem` line uses no global variable.
 
 The binaries and their answers are in `bin/`, with the compiler, the flags
 and each file's hash in `bin/built.json`. Building needs Clang, LLVM's
-tools and lld (Rust's will do).
+tools, lld (Rust's will do), and Rust with its x86-64 and arm64 Linux
+targets.
+
+`strings.rs` is there for its literals, which have no NUL between them. It
+is built for those two alone.
 
 ## Known gaps
 

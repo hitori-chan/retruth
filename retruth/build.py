@@ -46,6 +46,14 @@ KINDS = {
 }
 FLAGS = ["-O2", "-ffreestanding", "-fno-stack-protector", "-ffunction-sections", "-fdata-sections"]
 CXX_FLAGS = ["-std=c++20", "-fno-exceptions"]
+# Rust's names of the targets it is built for, and its flags for each kind: a
+# library's own calls are direct, as in one that exports little.
+RUST = {"x64": "x86_64-unknown-linux-gnu", "arm64": "aarch64-unknown-linux-gnu"}
+RUST_KINDS = {
+    "so": (["-Crelocation-model=pie", "-Cforce-unwind-tables=yes"], ["-Bsymbolic"]),
+    "exe": (["-Crelocation-model=static", "-Cforce-unwind-tables=no"], []),
+}
+RUST_FLAGS = ["--crate-type=lib", "--edition=2024", "-Copt-level=2", "-Cpanic=abort", "-Ccodegen-units=1"]
 
 
 def run(*args) -> str:
@@ -202,11 +210,44 @@ def vtables(tables: dict, at_word: dict, functions: dict, word: int) -> dict:
     return out
 
 
-def optimized(src: Path, flags: list, tmp: Path) -> tuple[str, dict[str, str]]:
-    """The optimized code before it is any processor's, and each function's."""
-    run("clang", *flags, *FLAGS, "-S", "-emit-llvm", src, "-o", tmp / "a.ll")
+def compiled(src: Path, target: str, kind: str, flags: list, tmp: Path) -> None:
+    """`a.o`, and `a.ll`: the optimized code before it is any processor's."""
+    if src.suffix == ".rs":
+        rust = [*RUST_FLAGS, *RUST_KINDS[kind][0], f"--target={RUST[target]}"]
+        run("rustc", *rust, "--crate-name=a", "--emit=obj,llvm-ir", f"--out-dir={tmp}", src)
+    else:
+        run("clang", *flags, *FLAGS, "-c", src, "-o", tmp / "a.o")
+        run("clang", *flags, *FLAGS, "-S", "-emit-llvm", src, "-o", tmp / "a.ll")
+
+
+def optimized(tmp: Path) -> tuple[str, dict[str, str]]:
+    """The optimized code, and each function's."""
     text = (tmp / "a.ll").read_text()
     return text, dict(re.findall(r"^define .*?@(\w+)\((.*?)^}", text, re.MULTILINE | re.DOTALL))
+
+
+def literals(text: str, elf: Path) -> dict[str, int]:
+    """Each string literal in the optimized code, and where it is. One that
+    the compiler made numbers of is nowhere."""
+    sections = [s["Section"] for s in readobj(elf, "--sections")["Sections"]]
+    out = {}
+    for quoted in re.findall(r'^@\S+ = private .*?constant [^"]*c"([^"]*)"', text, re.MULTILINE):
+        data = re.sub(rb"\\([0-9A-F]{2})", lambda m: bytes([int(m[1], 16)]), quoted.encode()).removesuffix(b"\0")
+        try:
+            literal = data.decode()
+        except UnicodeDecodeError:
+            continue
+        if not all(c.isprintable() or c in "\n\t" for c in literal):
+            continue  # a table of small numbers
+        at = []
+        for s in (s for s in sections if s["Name"]["Name"].startswith(".rodata")):
+            held = elf.read_bytes()[s["Offset"] : s["Offset"] + s["Size"]]
+            at += [s["Address"] + m.start() for m in re.finditer(re.escape(data), held)]
+        if len(at) > 1:
+            raise SystemExit(f"{literal!r} is in {elf.name} more than once")
+        if at:
+            out[literal] = at[0]
+    return out
 
 
 def never_return(text: str, bodies: dict[str, str]) -> dict:
@@ -251,7 +292,7 @@ def survives(src: Path, bodies: dict[str, str], claims: dict) -> None:
 
 
 def declared(src: Path, flags: list, tmp: Path) -> dict:
-    """The answers in the source, for one target."""
+    """The answers in the source, for one target, and in the optimized code."""
     out = {"const": {}, "args": {}, "mem": {}, "switch": {}, "class": {}}
     lines = answers_in(src.read_text())
     accesses = {f: [a.strip().split() for a in text.split(",")] for kind, f, text in lines if kind == "mem"}
@@ -267,9 +308,9 @@ def declared(src: Path, flags: list, tmp: Path) -> dict:
             out[kind][subject] = [int(v, 0) for v in text.split()]
         else:
             raise SystemExit(f"{src}: no answers of the kind {kind!r}")
-    text, bodies = optimized(src, flags, tmp)
+    text, bodies = optimized(tmp)
     survives(src, bodies, out)
-    return out | never_return(text, bodies)
+    return out | never_return(text, bodies) | {"strings": literals(text, tmp / "a")}
 
 
 def build(src: Path, target: str, kind: str) -> tuple[str, str]:
@@ -278,16 +319,20 @@ def build(src: Path, target: str, kind: str) -> tuple[str, str]:
     if src.suffix == ".cpp":
         flags = flags + CXX_FLAGS
     compile_flags, link_flags = KINDS[kind]
+    if src.suffix == ".rs":
+        link_flags = link_flags + RUST_KINDS[kind][1]
     out = ROOT / "bin" / target / f"{src.stem}.{kind}"
     out.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory() as t:
         tmp = Path(t)
-        run("clang", *flags, *compile_flags, *FLAGS, "-c", src, "-o", tmp / "a.o")
+        compiled(src, target, kind, flags + compile_flags, tmp)
         run(linker(), *link_flags, "--emit-relocs", tmp / "a.o", "-o", tmp / "a")
         said = declared(src, flags + compile_flags, tmp)
         never = {*said["stops"], *(f for f, stops in said["imports"].items() if stops)}
         truth = answers(tmp / "a", tmp / "a.o", target, never) | said
-        run("llvm-strip", "--strip-all", tmp / "a", "-o", out)
+        # rustc's own `-C strip` leaves the note that says whose the program is
+        keep = ["--keep-section=.comment"] if src.suffix == ".rs" else []
+        run("llvm-strip", "--strip-all", *keep, tmp / "a", "-o", out)
     text = json.dumps(truth, indent=1, sort_keys=True)
     text = re.sub(r"\[\s+([^\[\]{}]*?)\s+\]", lambda m: "[" + re.sub(r"\s+", " ", m[1]) + "]", text)
     out.with_name(out.name + ".json").write_text(text + "\n")
@@ -296,7 +341,8 @@ def build(src: Path, target: str, kind: str) -> tuple[str, str]:
 
 def main() -> None:
     os.environ["LC_ALL"] = "C"
-    jobs = [(s, t, k) for s in sorted((ROOT / "src").iterdir()) for t in TARGETS for k in KINDS]
+    sources = sorted((ROOT / "src").iterdir())
+    jobs = [(s, t, k) for s in sources for t in (RUST if s.suffix == ".rs" else TARGETS) for k in KINDS]
     with ThreadPoolExecutor() as pool:
         files = dict(pool.map(lambda j: build(*j), jobs))
     built = {
@@ -305,6 +351,12 @@ def main() -> None:
         "flags": FLAGS,
         "targets": {t: flags for t, (flags, _) in TARGETS.items()},
         "kinds": KINDS,
+        "rust": {
+            "compiler": run("rustc", "--version").strip(),
+            "flags": RUST_FLAGS,
+            "targets": RUST,
+            "kinds": RUST_KINDS,
+        },
         "sha256": files,
     }
     (ROOT / "bin" / "built.json").write_text(json.dumps(built, indent=1) + "\n")

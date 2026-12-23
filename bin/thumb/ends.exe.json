@@ -55,6 +55,11 @@
  "imports": {},
  "mem": {},
  "stops": ["quits", "raises", "refuse", "stop"],
+ "strings": {
+  "no pointer": 65796,
+  "refused": 65815,
+  "too far": 65807
+ },
  "stubs": [],
  "switch": {},
  "text": [131360, 131818],

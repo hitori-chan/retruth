@@ -103,6 +103,8 @@ def check(tool: Tool, truth: dict):
             return differ(values, [v for v in asked if tool.has_case(functions[name][0], v)])
 
         yield ask(f"switch {name}", switch)
+    if truth["strings"]:
+        yield from strings(tool, truth["strings"])
     if truth["class"]:
         yield from classes(tool, truth)
     for name, rows in truth["mem"].items():
@@ -112,6 +114,26 @@ def check(tool: Tool, truth: dict):
             return differ([text(*r) for r in rows], [text(*r) for r in tool.accesses(functions[name][0])])
 
         yield ask(f"mem {name}", mem)
+
+
+def strings(tool: Tool, literals: dict):
+    """Each literal is a string of its own, and no string starts inside one
+    or runs into one."""
+    try:
+        found = tool.strings()
+    except ToolError as e:
+        yield "string (no others)", f"refused: {e}"
+        return
+    for text, at in literals.items():
+        got = found.get(at)
+        yield f"string {text!r}", None if got == text else "missing" if got is None else f"got {got!r}"
+    spans = [(at, at + len(text.encode())) for text, at in literals.items()]
+    extra = [
+        f"{at:#x} {text!r}"
+        for at, text in sorted(found.items())
+        if at not in literals.values() and any(at < end and start < at + len(text.encode()) for start, end in spans)
+    ]
+    yield "string (no others)", f"extra {', '.join(extra)}" if extra else None
 
 
 def classes(tool: Tool, truth: dict):

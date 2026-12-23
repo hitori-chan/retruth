@@ -47,6 +47,11 @@
  },
  "mem": {},
  "stops": ["quits", "raises", "refuse"],
+ "strings": {
+  "no pointer": 1808,
+  "refused": 1800,
+  "too far": 1792
+ },
  "stubs": [
   [69168, 20],
   [69188, 20],

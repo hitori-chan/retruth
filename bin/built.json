@@ -64,6 +64,38 @@
    ]
   ]
  },
+ "rust": {
+  "compiler": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "flags": [
+   "--crate-type=lib",
+   "--edition=2024",
+   "-Copt-level=2",
+   "-Cpanic=abort",
+   "-Ccodegen-units=1"
+  ],
+  "targets": {
+   "x64": "x86_64-unknown-linux-gnu",
+   "arm64": "aarch64-unknown-linux-gnu"
+  },
+  "kinds": {
+   "so": [
+    [
+     "-Crelocation-model=pie",
+     "-Cforce-unwind-tables=yes"
+    ],
+    [
+     "-Bsymbolic"
+    ]
+   ],
+   "exe": [
+    [
+     "-Crelocation-model=static",
+     "-Cforce-unwind-tables=no"
+    ],
+    []
+   ]
+  }
+ },
  "sha256": {
   "x64/classes.so": "8e66288669c8b0605aeb1ba95ebc3d58dce917eaf50385cb93a1a6769ad1e92c",
   "x64/classes.exe": "528bfea159f5eb99bb8d4fa33d0c255aa4825249effd37f3f835e21e6a0a02f6",
@@ -112,6 +144,10 @@
   "mips/library.so": "da171e36eed373cf28d4f43ced711f958c09e3ffe903224e0870be96c68ff0b5",
   "mips/library.exe": "865eabe61826724ef7a20950dfe80a57940f42e19d02453f908a994247d869ae",
   "ppc64le/library.so": "6e91567e2358435648357b8c596ce4097364fa890101c50e1aa14214946cff2f",
-  "ppc64le/library.exe": "3dce6eb23aa8abcc3477234c3e7f8757eab025b9d7f182845286932e77450930"
+  "ppc64le/library.exe": "3dce6eb23aa8abcc3477234c3e7f8757eab025b9d7f182845286932e77450930",
+  "x64/strings.so": "b4bcf3c98622400e382f633fe6d5f42bcc1d9dc220a7387fd2079397f2c52048",
+  "x64/strings.exe": "a0cc89579827b4f61dd5d09cccb7f4027494500a6906309ef2ea89e41cafbccd",
+  "arm64/strings.so": "0111cd8153d24f8affb5b99ee74551824a30e9b856e0a55dc56c355ff413ea43",
+  "arm64/strings.exe": "a7497e895473043a41d52ffc2f2ba3aec6af82d51b99de86fc37bc92d208ac10"
  }
 }

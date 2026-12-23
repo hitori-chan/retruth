@@ -50,6 +50,11 @@
  },
  "mem": {},
  "stops": ["quits", "raises", "refuse"],
+ "strings": {
+  "no pointer": 1316,
+  "refused": 1335,
+  "too far": 1327
+ },
  "stubs": [],
  "switch": {},
  "text": [66880, 67456],

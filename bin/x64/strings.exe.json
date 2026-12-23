@@ -1,0 +1,71 @@
+{
+ "args": {},
+ "base": 2097152,
+ "calls": {
+  "color": [2102687],
+  "command": [2102677],
+  "copied": [2102634],
+  "emit": [2102215, 2102230, 2102269, 2102298, 2102327, 2102344, 2102444, 2102463, 2102488, 2102508, 2102528, 2102551, 2102568, 2102616],
+  "fails": [2102643],
+  "odd": [2102652],
+  "place": [2102665],
+  "start": []
+ },
+ "class": {},
+ "const": {},
+ "data": {
+  "COMMANDS": [2097592, 120],
+  "PLACES": [2097776, 64],
+  "SINK": [2106800, 8]
+ },
+ "functions": {
+  "color": [2102192, 42, 0],
+  "command": [2102240, 112, 0],
+  "copied": [2102352, 25, 0],
+  "emit": [2102384, 18, 0],
+  "fails": [2102416, 96, 0],
+  "odd": [2102512, 71, 0],
+  "place": [2102592, 28, 0],
+  "start": [2102624, 77, 0]
+ },
+ "imports": {},
+ "mem": {},
+ "stops": [],
+ "strings": {
+  "?": 2098027,
+  "already exists": 2097962,
+  "aquamarine": 2097877,
+  "broken pipe": 2097951,
+  "burnt sienna": 2097887,
+  "chartreuse": 2097858,
+  "connection refused": 2097933,
+  "crimson": 2097840,
+  "east of eden": 2097749,
+  "na\u00efve caf\u00e9, \u6771\u4eac": 2097987,
+  "north by northwest": 2097712,
+  "nothing more to be sent": 2097910,
+  "open": 2097496,
+  "other error": 2097976,
+  "remove": 2097560,
+  "sends a file to it": 2097542,
+  "south of the border": 2097730,
+  "starts a session with the named host": 2097500,
+  "takes one away again": 2097566,
+  "transparent": 2097899,
+  "two\nlines\tand a tab\n": 2098007,
+  "ultramarine": 2097847,
+  "upload": 2097536,
+  "vermilion": 2097868,
+  "west side story": 2097761
+ },
+ "stubs": [],
+ "switch": {},
+ "text": [2102192, 2102701],
+ "through": {},
+ "uses": {
+  "COMMANDS": [],
+  "PLACES": ["place"],
+  "SINK": ["emit"]
+ },
+ "vtables": {}
+}

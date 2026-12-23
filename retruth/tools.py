@@ -116,6 +116,9 @@ class Tool:
         rows = self.rows("fn", "mem", self.at(address))
         return [(how.get(r["kind"], r["kind"]), int(r.get("offset", "0"), 16), r["size"]) for r in rows]
 
+    def strings(self) -> dict[int, str]:
+        return {self._address(r["address"]): r["value"] for r in self.rows("str", "ls")}
+
     def classes(self) -> dict[str, list[str]]:
         """Each class's direct bases."""
         return {r["class"]: r.get("bases", []) for r in self.rows("class", "ls")}

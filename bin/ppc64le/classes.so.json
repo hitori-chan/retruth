@@ -69,6 +69,7 @@
  "imports": {},
  "mem": {},
  "stops": ["__cxa_pure_virtual"],
+ "strings": {},
  "stubs": [
   [73616, 20],
   [73636, 20],
