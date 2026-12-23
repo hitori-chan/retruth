@@ -22,4 +22,5 @@
 "thumb/ends.so gaps" = "9.5: `start`, as above"
 "thumb/library.so calls *" = "9.5: jumps through the linker's veneers to its stubs"
 "x64/ends.exe function *" = "9.5: as arm64's"
+"x86/ends.so function quits" = "9.5: the linker's filler, after a call of a function that returns elsewhere"
 "x86/library.so args many" = "9.5: four arguments pushed at once from a constant in memory"

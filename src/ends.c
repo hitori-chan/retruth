@@ -7,6 +7,7 @@ typedef unsigned int u32;
 #ifdef __PIC__ // imports: nothing in the file says which returns
 extern __attribute__((noreturn)) void stop(const char *why, u32 at);
 extern void note(u32 x);
+extern void complain(u32 fatal);
 extern u32 use(u32 x);
 #else
 u32 noted;
@@ -14,6 +15,10 @@ N __attribute__((noreturn)) void stop(const char *why, u32 at) {
   for (;;) noted = at + why[0];
 }
 N void note(u32 x) { noted += x; }
+N void complain(u32 fatal) {
+  while (fatal) noted = fatal;
+  noted = 1;
+}
 N u32 use(u32 x) { return noted ^ x; }
 #endif
 
@@ -42,6 +47,16 @@ N u32 notes(u32 x) {
   return use(x) + 1;
 }
 
+// `complain` returns unless told not to, as glibc's `error` does
+N void quits(u32 x) {
+  complain(x | 1);
+  __builtin_unreachable();
+}
+N u32 warns(u32 x) {
+  complain(0);
+  return use(x) - 5;
+}
+
 // functions end with a jump to it, and nothing calls it
 HIDDEN u32 finish(u32 *p, u32 x);
 N u32 one(u32 *p, u32 x) { return finish(p, use(x) + 1); }
@@ -50,5 +65,6 @@ HIDDEN N u32 finish(u32 *p, u32 x) { return p[0] > x ? p[1] * x + 3 : p[2] ^ x; 
 
 u32 start(u32 *p, u32 i) {
   if (i == 77) refuse(i);
-  return checked(p, i) + hook[0](i) + after_refuse(i) + traps(i | 1) + notes(i) + one(p, i) + two(p, i);
+  if (i == 78) quits(i);
+  return checked(p, i) + hook[0](i) + after_refuse(i) + traps(i | 1) + notes(i) + warns(i) + one(p, i) + two(p, i);
 }
