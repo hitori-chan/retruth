@@ -49,6 +49,7 @@ and only then strips it:
 | `switch`: every case of a switch, and no other | a `//?` line |
 | `class`: each class with its direct bases, and no other | a `//?` line |
 | `slots`: where each slot of a class's vtables is, and the function it holds | the symbols and the linker's relocations |
+| `at`: the functions that read or write an offset from any pointer, and no other | a `//?` line |
 | `mem`: each member a function reads or writes, its offset and size | a `//?` line, and `offsetof` for the target |
 
 One more asks for an address that isn't there: that is an error, not an
@@ -59,6 +60,7 @@ A `//?` line stands beside the function it is about:
 ```c
 //? mem pick: read dev.in[2].b[1], read dev.in[*].c
 //? const 0x12345: far
+//? at 0x804: read rmw, write rmw
 //? args many: 0x11 0x22 0x33
 //? switch kind: 0 1 2 3
 ```

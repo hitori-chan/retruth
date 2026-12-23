@@ -103,6 +103,13 @@ def check(tool: Tool, truth: dict):
             return differ(values, [v for v in asked if tool.has_case(functions[name][0], v)])
 
         yield ask(f"switch {name}", switch)
+    for value, rows in truth["at"].items():
+
+        def at(value=value, rows=rows):
+            got = {(holder(a), how) for how, a in tool.touching(value) if lo <= a < hi}
+            return differ([f"{how} {f}" for f, how in rows], [f"{how} {f}" for f, how in got])
+
+        yield ask(f"at {value}", at)
     if truth["strings"]:
         yield from strings(tool, truth["strings"])
     if truth["class"]:

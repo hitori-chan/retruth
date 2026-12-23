@@ -116,6 +116,23 @@ def no_code(at: int, size: int, target: str, marks: dict, code: bytes, ended: se
     return sum(b - a for (a, m), (b, _) in pairwise([*inside, (at + size, "")]) if m == "$d")
 
 
+def never_run(elf: Path, target: str) -> dict[int, int]:
+    """The `nop`s behind a jump, which align the loop after them: where each
+    is, and how long. x86 and PowerPC have them."""
+    jump = {"x86": "jmp", "x64": "jmp", "ppc64le": "b"}.get(target)
+    if not jump:
+        return {}
+    rows = re.findall(
+        r"^\s*([0-9a-f]+):((?: [0-9a-f]{2})+)\s+(\S+)", run("llvm-objdump", "-d", "-w", elf), re.MULTILINE
+    )
+    out, skipped = {}, False
+    for at, code, name in rows:
+        skipped = name in (jump, jump + "q", jump + "l") or (skipped and "nop" in name)
+        if skipped and "nop" in name:
+            out[int(at, 16)] = len(code.split())
+    return out
+
+
 def answers(elf: Path, obj: Path, target: str, never: set[str]) -> dict:
     """What the unstripped build says: its functions (address, size, bytes of
     it that are no code, where those named in `never` don't return), its
@@ -174,6 +191,8 @@ def answers(elf: Path, obj: Path, target: str, never: set[str]) -> dict:
     file = elf.read_bytes()
     ended = {at + 4 for at, _, symbol, _ in relocs.get(".rela.text", []) if symbol in never}
 
+    nops = never_run(elf, target)
+
     def body(at: int, size: int) -> bytes:
         start = text["Offset"] + at - text["Address"]
         return file[start : start + size]
@@ -183,7 +202,12 @@ def answers(elf: Path, obj: Path, target: str, never: set[str]) -> dict:
         "vtables": vtables(tables, at_word, functions, 8 if "64" in target else 4),
         "text": [text["Address"], text["Address"] + text["Size"]],
         "functions": {
-            n: (at, size, no_code(at, size, target, marks, body(at, size), ended))
+            n: (
+                at,
+                size,
+                no_code(at, size, target, marks, body(at, size), ended)
+                + sum(n for a, n in nops.items() if at <= a < at + size),
+            )
             for n, (at, size) in functions.items()
         },
         "stubs": stubs,
@@ -285,6 +309,11 @@ def survives(src: Path, bodies: dict[str, str], claims: dict) -> None:
         cases = [int(v) for v in re.findall(r"^\s+i\d+ (-?\d+), label", bodies[f], re.MULTILINE)]
         if sorted(cases) != values:
             raise SystemExit(f"{src.name}: {f} has the cases {cases}")
+    claims["at"] = {v: here for v, rows in claims["at"].items() if (here := [r for r in rows if r[0] in bodies])}
+    for value, rows in claims["at"].items():
+        for f in {f for f, _ in rows}:  # by the memory it touches at all: the offset may be a sum
+            if not re.search(r"= load |^\s+store |atomicrmw|cmpxchg|@llvm\.mem|@mem", bodies[f], re.MULTILINE):
+                raise SystemExit(f"{src.name}: {f} no longer has an access at {value}")
     for f, rows in claims["mem"].items():
         n = len(re.findall(r"= load |^\s+store ", bodies[f], re.MULTILINE))
         if n != len(rows):
@@ -293,7 +322,7 @@ def survives(src: Path, bodies: dict[str, str], claims: dict) -> None:
 
 def declared(src: Path, flags: list, tmp: Path) -> dict:
     """The answers in the source, for one target, and in the optimized code."""
-    out = {"const": {}, "args": {}, "mem": {}, "switch": {}, "class": {}}
+    out = {"const": {}, "args": {}, "mem": {}, "switch": {}, "class": {}, "at": {}}
     lines = answers_in(src.read_text())
     accesses = {f: [a.strip().split() for a in text.split(",")] for kind, f, text in lines if kind == "mem"}
     at = offsets(src, flags, sorted({m for rows in accesses.values() for _, m in rows}), tmp)
@@ -304,6 +333,8 @@ def declared(src: Path, flags: list, tmp: Path) -> dict:
             out["const"][subject] = text.split()
         elif kind == "class":
             out["class"][subject] = text.split()
+        elif kind == "at":
+            out["at"][subject] = sorted(a.strip().split()[::-1] for a in text.split(","))
         elif kind in ("args", "switch"):
             out[kind][subject] = [int(v, 0) for v in text.split()]
         else:

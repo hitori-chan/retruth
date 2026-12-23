@@ -1,0 +1,305 @@
+{
+ "args": {},
+ "at": {
+  "-0x1d8": [
+   ["r_neg", "read"]
+  ],
+  "0x1048": [
+   ["loop_down", "write"]
+  ],
+  "0x1118": [
+   ["loop_uneven", "read"]
+  ],
+  "0x1204": [
+   ["loop_nested", "write"]
+  ],
+  "0x12345": [
+   ["r_far", "read"]
+  ],
+  "0x1304": [
+   ["unused", "read"]
+  ],
+  "0x1314": [
+   ["unused_loop", "read"]
+  ],
+  "0x1334": [
+   ["r_past4k", "read"]
+  ],
+  "0x2154": [
+   ["inner", "read"]
+  ],
+  "0x23456c": [
+   ["w_far", "write"]
+  ],
+  "0x2358": [
+   ["w_past4k", "write"]
+  ],
+  "0x28c": [
+   ["r_small", "read"]
+  ],
+  "0x29c": [
+   ["w_small", "write"]
+  ],
+  "0x2ab": [
+   ["r_byte", "read"]
+  ],
+  "0x3a4": [
+   ["r_global", "read"]
+  ],
+  "0x3b4": [
+   ["r_loaded", "read"]
+  ],
+  "0x3c4": [
+   ["r_returned", "read"]
+  ],
+  "0x3d4": [
+   ["r_kept", "read"]
+  ],
+  "0x3e4": [
+   ["r_either", "read"]
+  ],
+  "0x3f4": [
+   ["r_table", "read"]
+  ],
+  "0x404": [
+   ["loop_same", "read"]
+  ],
+  "0x45678": [
+   ["w_twofar", "write"]
+  ],
+  "0x4567c": [
+   ["w_twofar", "write"]
+  ],
+  "0x51c": [
+   ["loop_field", "read"]
+  ],
+  "0x5634": [
+   ["loop_far", "read"],
+   ["loop_far", "write"]
+  ],
+  "0x614": [
+   ["loop_wait", "read"]
+  ],
+  "0x624": [
+   ["loop_list", "write"]
+  ],
+  "0x634": [
+   ["loop_call", "write"]
+  ],
+  "0x708": [
+   ["pair_second", "read"]
+  ],
+  "0x790": [
+   ["copy_in", "write"]
+  ],
+  "0x804": [
+   ["rmw", "read"],
+   ["rmw", "write"]
+  ],
+  "0x814": [
+   ["atom_add", "read"],
+   ["atom_add", "write"]
+  ],
+  "0x824": [
+   ["atom_load", "read"]
+  ],
+  "0x834": [
+   ["atom_store", "write"]
+  ],
+  "0x844": [
+   ["atom_cas", "read"],
+   ["atom_cas", "write"]
+  ],
+  "0x858": [
+   ["r_double", "read"]
+  ],
+  "0x864": [
+   ["w_float", "write"]
+  ],
+  "0x90": [
+   ["zero_in", "write"]
+  ],
+  "0x9104": [
+   ["far_many", "write"]
+  ],
+  "0x9114": [
+   ["far_many", "write"]
+  ],
+  "0x9124": [
+   ["far_many", "write"]
+  ],
+  "0x9134": [
+   ["far_many", "write"]
+  ],
+  "0xa14": [
+   ["indexed", "read"]
+  ],
+  "0xa24": [
+   ["indexed4", "read"]
+  ],
+  "0xb34": [
+   ["stepped", "read"]
+  ],
+  "0xc04": [
+   ["in_switch", "read"]
+  ],
+  "0xc14": [
+   ["in_switch", "read"]
+  ],
+  "0xc24": [
+   ["in_switch", "write"]
+  ],
+  "0xc34": [
+   ["in_switch", "read"]
+  ],
+  "0xc54": [
+   ["in_switch", "read"]
+  ],
+  "0xc64": [
+   ["merged", "read"]
+  ],
+  "0xc74": [
+   ["merged", "read"]
+  ],
+  "0xc88": [
+   ["merged", "read"]
+  ],
+  "0xd04": [
+   ["tail", "write"]
+  ],
+  "0xe24": [
+   ["choice", "read"]
+  ],
+  "0xf34": [
+   ["choice", "read"]
+  ]
+ },
+ "base": 2097152,
+ "calls": {
+  "atom_add": [],
+  "atom_cas": [],
+  "atom_load": [],
+  "atom_store": [],
+  "choice": [],
+  "copy_in": [],
+  "far_many": [],
+  "get": [2163596],
+  "in_switch": [],
+  "indexed": [],
+  "indexed4": [],
+  "inner": [],
+  "loop_call": [],
+  "loop_down": [],
+  "loop_far": [],
+  "loop_field": [],
+  "loop_list": [],
+  "loop_nested": [],
+  "loop_same": [],
+  "loop_uneven": [],
+  "loop_wait": [],
+  "merged": [],
+  "pair_second": [],
+  "put": [2163628, 2163904, 2164136, 2164184, 2164236, 2164388, 2164556, 2164580, 2164600, 2164612, 2164656, 2164668, 2164680, 2164692, 2164704, 2164716, 2164728, 2164740, 2164752, 2164836, 2165000],
+  "r_byte": [],
+  "r_double": [],
+  "r_either": [],
+  "r_far": [],
+  "r_global": [],
+  "r_kept": [],
+  "r_loaded": [],
+  "r_neg": [],
+  "r_past4k": [],
+  "r_returned": [],
+  "r_small": [],
+  "r_table": [],
+  "rmw": [],
+  "stack_aligned": [],
+  "stack_aligned_w": [],
+  "stack_obj": [],
+  "start": [],
+  "stepped": [],
+  "tail": [],
+  "unused": [],
+  "unused_loop": [],
+  "w_far": [],
+  "w_float": [],
+  "w_past4k": [],
+  "w_small": [],
+  "w_twofar": [],
+  "zero_in": []
+ },
+ "class": {},
+ "const": {},
+ "data": {
+  "all": [2097512, 384],
+  "g_root": [2230664, 8],
+  "g_tab": [2230600, 64]
+ },
+ "functions": {
+  "atom_add": [2164000, 24, 0],
+  "atom_cas": [2164052, 48, 0],
+  "atom_load": [2164024, 12, 0],
+  "atom_store": [2164036, 16, 0],
+  "choice": [2164560, 72, 0],
+  "copy_in": [2163956, 16, 0],
+  "far_many": [2164508, 40, 0],
+  "get": [2163432, 20, 0],
+  "in_switch": [2164304, 136, 0],
+  "indexed": [2164256, 12, 0],
+  "indexed4": [2164268, 12, 0],
+  "inner": [2164976, 44, 0],
+  "loop_call": [2163864, 76, 0],
+  "loop_down": [2164632, 140, 0],
+  "loop_far": [2163820, 44, 0],
+  "loop_field": [2163732, 56, 0],
+  "loop_list": [2163800, 20, 0],
+  "loop_nested": [2164872, 76, 0],
+  "loop_same": [2163684, 48, 0],
+  "loop_uneven": [2164772, 100, 0],
+  "loop_wait": [2163788, 12, 0],
+  "merged": [2164440, 68, 0],
+  "pair_second": [2163940, 16, 0],
+  "put": [2163452, 12, 0],
+  "r_byte": [2163480, 8, 0],
+  "r_double": [2164100, 8, 0],
+  "r_either": [2163648, 16, 0],
+  "r_far": [2163504, 12, 0],
+  "r_global": [2163560, 16, 0],
+  "r_kept": [2163612, 36, 0],
+  "r_loaded": [2163576, 12, 0],
+  "r_neg": [2163548, 12, 0],
+  "r_past4k": [2163488, 8, 0],
+  "r_returned": [2163588, 24, 0],
+  "r_small": [2163464, 8, 0],
+  "r_table": [2163664, 20, 0],
+  "rmw": [2163984, 16, 0],
+  "stack_aligned": [2164160, 48, 0],
+  "stack_aligned_w": [2164208, 48, 0],
+  "stack_obj": [2164116, 44, 0],
+  "start": [2165020, 40, 0],
+  "stepped": [2164280, 24, 0],
+  "tail": [2164548, 12, 0],
+  "unused": [2164948, 8, 0],
+  "unused_loop": [2164956, 20, 0],
+  "w_far": [2163516, 16, 0],
+  "w_float": [2164108, 8, 0],
+  "w_past4k": [2163496, 8, 0],
+  "w_small": [2163472, 8, 0],
+  "w_twofar": [2163532, 16, 0],
+  "zero_in": [2163972, 12, 0]
+ },
+ "imports": {},
+ "mem": {},
+ "stops": [],
+ "strings": {},
+ "stubs": [],
+ "switch": {},
+ "text": [2163432, 2165060],
+ "through": {},
+ "uses": {
+  "all": ["start"],
+  "g_root": ["put", "r_global"],
+  "g_tab": ["get", "r_table"]
+ },
+ "vtables": {}
+}

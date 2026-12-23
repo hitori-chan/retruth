@@ -116,6 +116,12 @@ class Tool:
         rows = self.rows("fn", "mem", self.at(address))
         return [(how.get(r["kind"], r["kind"]), int(r.get("offset", "0"), 16), r["size"]) for r in rows]
 
+    def touching(self, offset: str) -> list[tuple[str, int]]:
+        """(read or write, where) of each access at `offset` from a pointer,
+        whichever it is."""
+        sign, n = ("-", offset[1:]) if offset.startswith("-") else ("+", offset)
+        return [(r["kind"], self._address(r["from"])) for r in self.rows("xref", "to", f"*($p {sign} {n})")]
+
     def strings(self) -> dict[int, str]:
         return {self._address(r["address"]): r["value"] for r in self.rows("str", "ls")}
 
