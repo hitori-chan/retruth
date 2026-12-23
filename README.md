@@ -13,6 +13,17 @@ python -m retruth run gd x64/ so       # those whose TARGET/PROGRAM has one of t
 RDA=~/repo/rda/target/debug/rda python -m retruth run rda
 ```
 
+The small programs leave out what real ones have: cold parts, a C runtime,
+thousands of functions. For those,
+
+```
+python -m retruth real gd /usr/bin/find ~/.cache/debuginfod_client/ID/debuginfo
+python -m retruth real rda a.out       # one that has its symbols
+```
+
+takes a program's symbols away and compares the functions a tool finds with
+them. It needs LLVM's tools, and no program or answer of it goes in here.
+
 A run needs Python 3.11 and the tool. It works in a scratch directory of
 its own, never in your databases or projects. Each wrong answer is a
 line; the exit code is 1 if there is one that `known/` doesn't list, or
@@ -35,6 +46,8 @@ and only then strips it:
 | `const`: the functions that have a constant | a `//?` line |
 | `args`: what the one call of a function passes | a `//?` line |
 | `switch`: every case of a switch, and no other | a `//?` line |
+| `class`: each class with its direct bases, and no other | a `//?` line |
+| `slots`: where each slot of a class's vtables is, and the function it holds | the symbols and the linker's relocations |
 | `mem`: each member a function reads or writes, its offset and size | a `//?` line, and `offsetof` for the target |
 
 One more asks for an address that isn't there: that is an error, not an
@@ -46,8 +59,6 @@ A `//?` line stands beside the function it is about:
 //? mem pick: read dev.in[2].b[1], read dev.in[*].c
 //? const 0x12345: far
 //? args many: 0x11 0x22 0x33
-| `class`: each class with its direct bases, and no other | a `//?` line |
-| `slots`: where each slot of a class's vtables is, and the function it holds | the symbols and the linker's relocations |
 //? switch kind: 0 1 2 3
 ```
 
@@ -77,3 +88,4 @@ the question as closely as you can: a pattern hides what it matches.
 | `retruth/build.py` | the targets, the build and its answers |
 | `retruth/tools.py` | rda and gd as one; every difference between them |
 | `retruth/check.py` | the questions |
+| `retruth/real.py` | a real program's functions |

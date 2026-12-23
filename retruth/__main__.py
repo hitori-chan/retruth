@@ -1,4 +1,4 @@
-"""python -m retruth build | run TOOL [FILTER...]"""
+"""python -m retruth build | run TOOL [FILTER...] | real TOOL PROGRAM [DEBUG-FILE]"""
 
 import fnmatch
 import json
@@ -6,9 +6,11 @@ import sys
 import time
 import tomllib
 from collections import Counter
+from pathlib import Path
 
 from . import ROOT, build
 from .check import check
+from .real import real
 from .tools import TOOLS, ToolError
 
 
@@ -68,6 +70,13 @@ def main() -> int:
             return 0
         case ["run", name, *filters] if name in TOOLS:
             return run(name, filters)
+        case ["real", name, program, *debug] if name in TOOLS and len(debug) < 2:
+            tool = TOOLS[name]()
+            try:
+                print(tool.version())
+                return 1 if real(tool, Path(program), Path(*debug or [program])) else 0
+            finally:
+                tool.end()
     print(__doc__, file=sys.stderr)
     return 2
 
