@@ -1,11 +1,6 @@
 # What gd gets wrong for now: "TARGET/PROGRAM QUESTION" = "Ghidra's version: the
 # reason". `*` is any text.
 [known]
-"*/classes.exe function __cxa_pure_virtual" = "12.2: nothing refers to it; `fn gaps` lists such code, and gd makes no function of a guess"
-"*/classes.exe stops __cxa_pure_virtual" = "12.2: no function, as above"
-"*/library.exe function forgotten" = "12.2: nothing refers to it, as above"
-"*/library.exe gaps" = "12.2: `forgotten`, as above"
-"mips/classes.exe gaps" = "12.2: `__cxa_pure_virtual`, as above"
 "x64/ends.exe function *s" = "12.2: the `int3` after a call that never returns is padding here, but may as well be code"
 "x86/ends.exe function *s" = "12.2: as x64's"
 "riscv64/*.so calls pointed" = "12.2: called through `hook`, by what that holds when the program starts"
