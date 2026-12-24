@@ -1,0 +1,85 @@
+{
+ "args": {},
+ "at": {},
+ "base": 0,
+ "calls": {
+  "after_refuse": [68228],
+  "checked": [68192],
+  "finish": [67964, 68088],
+  "mentions": [68284],
+  "notes": [68256],
+  "one": [68300],
+  "pointed": [],
+  "quits": [68368],
+  "raises": [68360],
+  "refuse": [68376],
+  "start": [],
+  "traps": [68244],
+  "two": [68316],
+  "warns": [68268]
+ },
+ "class": {},
+ "const": {},
+ "data": {
+  ".L_MergedGlobals": [1232, 27],
+  "hook": [199984, 4]
+ },
+ "functions": {
+  "after_refuse": [67436, 64, 0],
+  "checked": [67208, 116, 0],
+  "finish": [67992, 40, 0],
+  "mentions": [67820, 88, 0],
+  "notes": [67572, 84, 0],
+  "one": [67908, 84, 0],
+  "pointed": [67324, 64, 0],
+  "quits": [67656, 40, 0],
+  "raises": [67780, 40, 0],
+  "refuse": [67388, 48, 0],
+  "start": [68116, 264, 0],
+  "traps": [67500, 72, 0],
+  "two": [68032, 84, 0],
+  "warns": [67696, 84, 0]
+ },
+ "imports": {
+  "complain": false,
+  "note": false,
+  "report": false,
+  "stop": true,
+  "use": false
+ },
+ "mem": {},
+ "stops": ["quits", "raises", "refuse"],
+ "strings": {
+  "no pointer": 1248,
+  "refused": 1240,
+  "too far": 1232
+ },
+ "stubs": [
+  [68380, 16],
+  [68396, 16],
+  [68412, 16],
+  [68428, 16],
+  [68444, 16],
+  [68460, 16],
+  [68476, 16],
+  [68492, 16],
+  [68508, 16],
+  [68524, 16],
+  [68540, 16],
+  [68556, 16],
+  [68572, 16],
+  [68588, 16],
+  [68604, 16],
+  [68620, 16]
+ ],
+ "switch": {},
+ "text": [67208, 68636],
+ "through": {
+  "pointed": ["start"]
+ },
+ "uses": {
+  ".L_MergedGlobals": ["checked", "refuse"],
+  "hook": ["start"]
+ },
+ "vtables": {}
+}

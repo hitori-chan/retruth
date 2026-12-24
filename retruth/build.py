@@ -38,6 +38,10 @@ TARGETS = {
         ["--target=powerpc64le-linux-gnu", "-mllvm", "-ppc-min-jump-table-entries=4"],
         {"R_PPC64_REL24", "R_PPC64_REL24_NOTOC"},
     ),
+    "ppc32": (
+        ["--target=powerpc-linux-gnu", "-msecure-plt", "-mllvm", "-ppc-min-jump-table-entries=4"],
+        {"R_PPC_REL24", "R_PPC_PLTREL24", "R_PPC_LOCAL24PC"},
+    ),
 }
 KINDS = {
     # as programs come: a library with an unwind table, a firmware without
@@ -120,7 +124,7 @@ def never_run(elf: Path, target: str, sections: dict | None = None) -> dict[int,
     """The `nop`s behind a jump, which align the loop after them: where each
     is, and how long. x86 and PowerPC have them. `sections`: an object file's,
     where each is taken to be."""
-    jump = {"x86": "jmp", "x64": "jmp", "win32": "jmp", "win64": "jmp", "ppc64le": "b"}.get(target)
+    jump = {"x86": "jmp", "x64": "jmp", "win32": "jmp", "win64": "jmp", "ppc64le": "b", "ppc32": "b"}.get(target)
     if not jump:
         return {}
     rows = re.findall(
@@ -375,6 +379,8 @@ def build(src: Path, target: str, kind: str) -> tuple[str, str]:
     if src.suffix == ".cpp":
         flags = flags + CXX_FLAGS
     compile_flags, link_flags = (obj.KINDS[kind], []) if objects else (coff.KINDS if windows else KINDS)[kind]
+    if target == "ppc32":  # -fPIC's code reaches a variable through a cell that no relocation there names
+        compile_flags = [f.replace("-fPIC", "-fpic") for f in compile_flags]
     if src.suffix == ".rs":
         link_flags = link_flags + RUST_KINDS[kind][1]
     out = ROOT / "bin" / target / f"{src.stem}.{kind}"
