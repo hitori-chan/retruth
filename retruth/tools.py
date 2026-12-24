@@ -26,6 +26,7 @@ class Tool:
         self.env = os.environ | {k: str(self.dir / v) for k, v in self.dirs.items()}
         self.program = ""
         self.base = 0
+        self.places = []  # an object file's sections: the answers' address, the size, the tool's address
 
     def run(self, *args) -> str:
         which = ["-d", self.program] if self.program and args[0] != "open" else []
@@ -47,12 +48,20 @@ class Tool:
     def version(self) -> str:
         return self.run("--version").split("\n")[0]
 
-    def open(self, file: Path, base: int) -> None:
-        """Opens a copy of `file`, whose lowest address is `base`."""
+    def open(self, file: Path, base: int, sections: dict | None = None) -> None:
+        """Opens a copy of `file`, whose lowest address is `base`; the answers
+        of an object file have its `sections` at addresses of their own."""
         self.program = f"{file.parent.name}-{file.name}"
         shutil.copy(file, self.work / self.program)
         self.run("open", self.program, "-q")
-        self.base = self.lowest(json.loads(self.run("info", "--json"))) - base
+        self.base, self.places = 0, []
+        if not sections:
+            self.base = self.lowest(json.loads(self.run("info", "--json"))) - base
+            return
+        starts = {r["name"]: r["start"] for r in self.rows("mem", "map")}
+        if left := sections.keys() - starts.keys():
+            raise ToolError(f"no section {', '.join(sorted(left))}")
+        self.places = [(at, size, int(starts[name], 16)) for name, (at, size) in sections.items()]
 
     def lowest(self, info: dict) -> int:
         return int(info["imagebase"], 16)
@@ -71,11 +80,20 @@ class Tool:
 
     # ── the questions; addresses are the file's own ──
 
-    def at(self, address: int) -> str:
-        return hex(address + self.base)
+    def at(self, address: int | str) -> str:
+        """The tool's address of one; a name is one everywhere."""
+        if isinstance(address, str):
+            return address
+        shift = next((start - at for at, size, start in self.places if at <= address < at + size), self.base)
+        return hex(address + shift)
 
     def _address(self, text: str) -> int:
-        return int(text, 16) - self.base
+        """The answers' address of one of the tool's; -1 of one in no section
+        of an object file, as another file's function is."""
+        address = int(text, 16)
+        if not self.places:
+            return address - self.base
+        return next((at + address - start for at, size, start in self.places if start <= address < start + size), -1)
 
     def functions(self) -> dict[int, int]:
         return {self._address(r["address"]): r["size"] for r in self.rows("fn", "ls")}
@@ -87,7 +105,7 @@ class Tool:
     def import_stops(self, name: str) -> bool:
         return json.loads(self.run("fn", "get", name, "--json")).get("noret", False)
 
-    def refs(self, address: int) -> list[int]:
+    def refs(self, address: int | str) -> list[int]:
         """Where `address` is referred to from."""
         return [self._address(r["from"]) for r in self.rows("xref", "to", self.at(address))]
 

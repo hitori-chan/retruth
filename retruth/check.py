@@ -72,7 +72,8 @@ def check(tool: Tool, truth: dict):
 
         def calls(name=name, sites=sites):
             # a relocation is inside the instruction it is for, or on it
-            got = [a for a in tool.refs(functions[name][0]) if lo <= a < hi and not stub(a)]
+            where = functions[name][0] if name in functions else name  # another file's
+            got = [a for a in tool.refs(where) if lo <= a < hi and not stub(a)]
             got = {next((s for s in sites if 0 <= s - a < 8), a) for a in got}
             through = truth["through"].get(name, [])
             # its own loop to its start is no call, and has no relocation
@@ -84,6 +85,10 @@ def check(tool: Tool, truth: dict):
         at = truth["data"][name][0]
         yield ask(
             f"uses {name}", lambda at=at, users=users: differ(users, {holder(a) for a in tool.refs(at) if lo <= a < hi})
+        )
+    for place, users in truth.get("places", {}).items():
+        yield ask(
+            f"uses {place}", lambda p=place, u=users: differ(u, {holder(a) for a in tool.refs(p) if lo <= a < hi})
         )
     for value, users in truth["const"].items():
         yield ask(

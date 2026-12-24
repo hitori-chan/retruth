@@ -1,0 +1,90 @@
+{
+ "args": {},
+ "at": {},
+ "base": 0,
+ "calls": {
+  "after_refuse": [7488],
+  "checked": [7465],
+  "complain": [5637, 5894],
+  "finish": [6675, 7192],
+  "mentions": [7546],
+  "note": [5132, 5380],
+  "notes": [7517],
+  "one": [7562],
+  "pointed": [],
+  "quits": [7612],
+  "raises": [7602],
+  "refuse": [7622],
+  "report": [6149, 6416],
+  "start": [],
+  "stop": [4131, 4143, 4619],
+  "traps": [7504],
+  "two": [7578],
+  "use": [4115, 4354, 4869, 5126, 5387, 5901, 6663, 7180],
+  "warns": [7530]
+ },
+ "class": {},
+ "const": {},
+ "data": {
+  "hook": [7936, 8]
+ },
+ "functions": {
+  "after_refuse": [4864, 13, 0],
+  "checked": [4096, 51, 0],
+  "finish": [6912, 18, 0],
+  "mentions": [6400, 27, 0],
+  "notes": [5376, 19, 0],
+  "one": [6656, 23, 0],
+  "pointed": [4352, 13, 0],
+  "quits": [5632, 9, 0],
+  "raises": [6144, 9, 0],
+  "refuse": [4608, 15, 0],
+  "start": [7424, 202, 0],
+  "traps": [5120, 18, 0],
+  "two": [7168, 28, 0],
+  "warns": [5888, 22, 0]
+ },
+ "imports": {
+  "complain": false,
+  "note": false,
+  "report": false,
+  "stop": true,
+  "use": false
+ },
+ "mem": {},
+ "sections": {
+  ".data.hook": [7936, 8],
+  ".eh_frame": [8192, 408],
+  ".rodata.str1.1": [7680, 27],
+  ".text.after_refuse": [4864, 13],
+  ".text.checked": [4096, 51],
+  ".text.finish": [6912, 18],
+  ".text.mentions": [6400, 27],
+  ".text.notes": [5376, 19],
+  ".text.one": [6656, 23],
+  ".text.pointed": [4352, 13],
+  ".text.quits": [5632, 9],
+  ".text.raises": [6144, 9],
+  ".text.refuse": [4608, 15],
+  ".text.start": [7424, 202],
+  ".text.traps": [5120, 18],
+  ".text.two": [7168, 28],
+  ".text.warns": [5888, 22]
+ },
+ "stops": ["quits", "raises", "refuse"],
+ "strings": {
+  "no pointer": 7680,
+  "refused": 7699,
+  "too far": 7691
+ },
+ "stubs": [],
+ "switch": {},
+ "text": [4096, 7626],
+ "through": {
+  "pointed": ["start"]
+ },
+ "uses": {
+  "hook": ["start"]
+ },
+ "vtables": {}
+}

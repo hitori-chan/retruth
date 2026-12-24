@@ -30,7 +30,7 @@ def run(name: str, filters: list[str]) -> int:
             truth = json.loads(file.with_name(file.name + ".json").read_text())
             where = f"{file.parent.name}/{file.name}"
             try:
-                tool.open(file, truth["base"])
+                tool.open(file, truth["base"], truth.get("sections"))
             except ToolError as e:
                 results = [("opens", str(e))]
             else:

@@ -16,7 +16,7 @@ from concurrent.futures import ThreadPoolExecutor
 from itertools import pairwise
 from pathlib import Path
 
-from . import ROOT, coff
+from . import ROOT, coff, obj
 
 # Each target's Clang flags, and the relocations its linker writes for a call.
 # Two make comparisons of a switch as small as ours, unless told otherwise.
@@ -96,7 +96,7 @@ def offsets(src: Path, flags: list, members: list[str], tmp: Path) -> dict:
     c.write_text(
         f'#include "{src}"\nextern const unsigned answers[];\nconst unsigned answers[] = {{{", ".join(exprs)}}};\n'
     )
-    run("clang", *flags, *FLAGS, "-S", "-emit-llvm", c, "-o", tmp / "offsets.ll")
+    run("clang", *FLAGS, *flags, "-S", "-emit-llvm", c, "-o", tmp / "offsets.ll")
     line = re.search(r"@answers = .*?\[(.*)\]", (tmp / "offsets.ll").read_text())[1]
     n = [int(x) for x in re.findall(r"i32 (\d+)", line)]
     return {m: (n[2 * i], n[2 * i + 1]) for i, m in enumerate(members)}
@@ -116,20 +116,25 @@ def no_code(at: int, size: int, target: str, marks: dict, code: bytes, ended: se
     return sum(b - a for (a, m), (b, _) in pairwise([*inside, (at + size, "")]) if m == "$d")
 
 
-def never_run(elf: Path, target: str) -> dict[int, int]:
+def never_run(elf: Path, target: str, sections: dict | None = None) -> dict[int, int]:
     """The `nop`s behind a jump, which align the loop after them: where each
-    is, and how long. x86 and PowerPC have them."""
+    is, and how long. x86 and PowerPC have them. `sections`: an object file's,
+    where each is taken to be."""
     jump = {"x86": "jmp", "x64": "jmp", "win32": "jmp", "win64": "jmp", "ppc64le": "b"}.get(target)
     if not jump:
         return {}
     rows = re.findall(
-        r"^\s*([0-9a-f]+):((?: [0-9a-f]{2})+)\s+(\S+)", run("llvm-objdump", "-d", "-w", elf), re.MULTILINE
+        r"^(?:Disassembly of section (.*):|\s*([0-9a-f]+):((?: [0-9a-f]{2})+)\s+(\S+))",
+        run("llvm-objdump", "-d", "-w", elf),
+        re.MULTILINE,
     )
-    out, skipped = {}, False
-    for at, code, name in rows:
+    out, skipped, start = {}, False, 0
+    for section, at, code, name in rows:
+        if section:
+            start, skipped = (sections or {}).get(section, (0,))[0], False
         skipped = name in (jump, jump + "q", jump + "l") or (skipped and "nop" in name)
         if skipped and "nop" in name:
-            out[int(at, 16)] = len(code.split())
+            out[start + int(at, 16)] = len(code.split())
     return out
 
 
@@ -242,8 +247,8 @@ def compiled(src: Path, target: str, kind: str, flags: list, tmp: Path) -> None:
         rust = [*RUST_FLAGS, *RUST_KINDS[kind][0], f"--target={RUST[target]}"]
         run("rustc", *rust, "--crate-name=a", "--emit=obj,llvm-ir", f"--out-dir={tmp}", src)
     else:
-        run("clang", *flags, *FLAGS, "-c", src, "-o", tmp / "a.o")
-        run("clang", *flags, *FLAGS, "-S", "-emit-llvm", src, "-o", tmp / "a.ll")
+        run("clang", *FLAGS, *flags, "-c", src, "-o", tmp / "a.o")
+        run("clang", *FLAGS, *flags, "-S", "-emit-llvm", src, "-o", tmp / "a.ll")
 
 
 def optimized(tmp: Path) -> tuple[str, dict[str, str]]:
@@ -254,12 +259,15 @@ def optimized(tmp: Path) -> tuple[str, dict[str, str]]:
 
 def constants(program: Path, target: str) -> list[tuple[int, bytes]]:
     """The sections for data that is only read: each one's address and bytes."""
+    places = obj.layout(readobj, program) if program.suffix == ".o" else {}
     if target in coff.TARGETS:
         return [(at, held) for name, at, held in coff.sections(program) if name == ".rdata"]
     file = program.read_bytes()
     sections = [s["Section"] for s in readobj(program, "--sections")["Sections"]]
     found = [s for s in sections if s["Name"]["Name"].startswith(".rodata")]
-    return [(s["Address"], file[s["Offset"] : s["Offset"] + s["Size"]]) for s in found]
+    return [
+        (places.get(s["Name"]["Name"], (s["Address"],))[0], file[s["Offset"] : s["Offset"] + s["Size"]]) for s in found
+    ]
 
 
 def literals(text: str, program: Path, target: str) -> dict[str, int]:
@@ -329,7 +337,7 @@ def survives(src: Path, bodies: dict[str, str], claims: dict) -> None:
             raise SystemExit(f"{src.name}: {f} has {n} accesses, not {len(rows)}")
 
 
-def declared(src: Path, target: str, flags: list, tmp: Path) -> dict:
+def declared(src: Path, target: str, flags: list, tmp: Path, program: str = "a") -> dict:
     """The answers in the source, for one target, and in the optimized code."""
     out = {"const": {}, "args": {}, "mem": {}, "switch": {}, "class": {}, "at": {}}
     lines = answers_in(src.read_text())
@@ -344,13 +352,16 @@ def declared(src: Path, target: str, flags: list, tmp: Path) -> dict:
             out["class"][subject] = text.split()
         elif kind == "at":
             out["at"][subject] = sorted(a.strip().split()[::-1] for a in text.split(","))
+        elif kind == "uses":
+            out.setdefault("places", {})[subject] = text.split()
         elif kind in ("args", "switch"):
             out[kind][subject] = [int(v, 0) for v in text.split()]
         else:
             raise SystemExit(f"{src}: no answers of the kind {kind!r}")
     text, bodies = optimized(tmp)
     survives(src, bodies, out)
-    return out | never_return(text, bodies) | {"strings": literals(text, tmp / "a", target)}
+    obj.survives(src.name, out.get("places", {}), bodies)
+    return out | never_return(text, bodies) | {"strings": literals(text, tmp / program, target)}
 
 
 def not_returning(said: dict) -> set[str]:
@@ -359,11 +370,11 @@ def not_returning(said: dict) -> set[str]:
 
 def build(src: Path, target: str, kind: str) -> tuple[str, str]:
     """The file's name under `bin/`, and its hash."""
-    windows = target in coff.TARGETS
+    windows, objects = target in coff.TARGETS, kind in obj.KINDS
     flags = (coff.TARGETS if windows else TARGETS)[target][0]
     if src.suffix == ".cpp":
         flags = flags + CXX_FLAGS
-    compile_flags, link_flags = (coff.KINDS if windows else KINDS)[kind]
+    compile_flags, link_flags = (obj.KINDS[kind], []) if objects else (coff.KINDS if windows else KINDS)[kind]
     if src.suffix == ".rs":
         link_flags = link_flags + RUST_KINDS[kind][1]
     out = ROOT / "bin" / target / f"{src.stem}.{kind}"
@@ -376,6 +387,14 @@ def build(src: Path, target: str, kind: str) -> tuple[str, str]:
             said = declared(src, target, flags + compile_flags, tmp)
             truth = coff.answers(run, tmp, target, not_returning(said), never_run(tmp / "a", target)) | said
             shutil.copy(tmp / "a", out)
+        elif objects:
+            said = declared(src, target, flags + compile_flags, tmp, "a.o")
+            nops = never_run(tmp / "a.o", target, obj.layout(readobj, tmp / "a.o"))
+            truth = obj.answers(readobj, tmp / "a.o", target, nops, no_code) | said
+            # a relocation says which variable, a line which part of it
+            for place in said.get("places", {}):
+                truth["uses"].pop(place.split("+")[0], None)
+            shutil.copy(tmp / "a.o", out)
         else:
             run(linker(), *link_flags, "--emit-relocs", tmp / "a.o", "-o", tmp / "a")
             said = declared(src, target, flags + compile_flags, tmp)
@@ -392,8 +411,10 @@ def build(src: Path, target: str, kind: str) -> tuple[str, str]:
 def main() -> None:
     os.environ["LC_ALL"] = "C"
     sources = sorted((ROOT / "src").iterdir())
-    jobs = [(s, t, k) for s in sources for t in (RUST if s.suffix == ".rs" else TARGETS) for k in KINDS]
-    jobs += [(s, t, k) for s in sources if s.suffix != ".rs" for t in coff.TARGETS for k in coff.kinds(s.stem)]
+    linked = [s for s in sources if s.stem != "objects"]
+    jobs = [(s, t, k) for s in linked for t in (RUST if s.suffix == ".rs" else TARGETS) for k in KINDS]
+    jobs += [(s, t, k) for s in linked if s.suffix != ".rs" for t in coff.TARGETS for k in coff.kinds(s.stem)]
+    jobs += [(s, t, k) for s in sources if s.suffix == ".c" for t in obj.TARGETS for k in obj.KINDS]
     with ThreadPoolExecutor() as pool:
         files = dict(pool.map(lambda j: build(*j), jobs))
     built = {
@@ -402,6 +423,7 @@ def main() -> None:
         "flags": FLAGS,
         "targets": {t: flags for t, (flags, _) in TARGETS.items()},
         "kinds": KINDS,
+        "objects": obj.KINDS,
         "windows": {
             "targets": {t: flags for t, (flags, *_) in coff.TARGETS.items()},
             "kinds": coff.KINDS,

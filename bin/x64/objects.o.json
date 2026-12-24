@@ -1,0 +1,78 @@
+{
+ "args": {},
+ "at": {},
+ "base": 0,
+ "calls": {
+  "end_of_row": [],
+  "every_fourth": [],
+  "first_d": [],
+  "from_twelve": [],
+  "lend": [4322, 4347, 4364],
+  "lent": [],
+  "lent_twice": [],
+  "mine_d": [],
+  "one_of_eight": [],
+  "second_a": [],
+  "set_after": [],
+  "set_last": [],
+  "third_c": [],
+  "yours_b": []
+ },
+ "class": {},
+ "const": {},
+ "data": {
+  "last": [5200, 4],
+  "mine": [4864, 72],
+  "row": [4944, 256],
+  "yours": [4608, 72]
+ },
+ "functions": {
+  "end_of_row": [4304, 7, 0],
+  "every_fourth": [4144, 132, 0],
+  "first_d": [4096, 7, 0],
+  "from_twelve": [4120, 8, 0],
+  "lent": [4320, 10, 0],
+  "lent_twice": [4336, 42, 0],
+  "mine_d": [4288, 7, 0],
+  "one_of_eight": [4128, 11, 0],
+  "second_a": [4104, 8, 0],
+  "set_after": [4280, 7, 0],
+  "set_last": [4312, 7, 0],
+  "third_c": [4112, 8, 0],
+  "yours_b": [4296, 8, 0]
+ },
+ "imports": {
+  "lend": false
+ },
+ "mem": {},
+ "places": {
+  "after": ["set_after"],
+  "bounded+0x3c": [],
+  "bounded+0x40": ["one_of_eight"],
+  "bounded+0x54": ["one_of_eight"],
+  "bounded+0x60": [],
+  "first+0x40": ["first_d"],
+  "last": ["set_last"],
+  "list+0x30": ["from_twelve"],
+  "mine+0x40": ["mine_d"],
+  "row+0xfc": ["end_of_row"],
+  "second": ["second_a"],
+  "third+0x18": ["third_c"],
+  "words+0x8": ["every_fourth"],
+  "yours+0x40": [],
+  "yours+0x8": ["yours_b"]
+ },
+ "sections": {
+  ".bss": [4864, 340],
+  ".data": [4608, 72],
+  ".text": [4096, 282]
+ },
+ "stops": [],
+ "strings": {},
+ "stubs": [],
+ "switch": {},
+ "text": [4096, 4378],
+ "through": {},
+ "uses": {},
+ "vtables": {}
+}

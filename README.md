@@ -43,7 +43,7 @@ theirs come from the object file and the linker's map:
 |---|---|
 | `function`: where each starts and how long it is, and that there are no others | the symbols |
 | `calls`: every site that calls a function, and no other | the linker's relocations |
-| `uses`: every function that uses a variable, and no other | the same |
+| `uses`: every function that uses a variable, and no other | the same; a place in one, by a name and an offset, a `//?` line |
 | `gaps`: no code is outside every function, but for padding | the symbols |
 | `stops`: each function that never returns, and no other | the compiler's optimized code, which has a return or none |
 | `const`: the functions that have a constant | a `//?` line |
@@ -54,6 +54,15 @@ theirs come from the object file and the linker's map:
 | `slots`: where each slot of a class's vtables is, and the function it holds | the symbols and the linker's relocations |
 | `at`: the functions that read or write an offset from any pointer, and no other | a `//?` line |
 | `mem`: each member a function reads or writes, its offset and size | a `//?` line, and `offsetof` for the target |
+
+x64, arm64 and riscv64 also have each C program as object files, whose
+relocations nothing has resolved (`retruth/obj.py`): `.o`, with functions
+and variables side by side as in a firmware's, and `.pic.o`, each in a
+section of its own as in a library's, with other files' variables through
+the GOT. They keep their symbols, which their relocations need. `objects.c`
+has what only they have, and is built as nothing else. Each section starts
+at 0 there: the answers give it addresses of their own, and a tool's are
+taken to those by the section's name.
 
 One more asks for an address that isn't there: that is an error, not an
 empty answer.
@@ -66,10 +75,13 @@ A `//?` line stands beside the function it is about:
 //? at 0x804: read rmw, write rmw
 //? args many: 0x11 0x22 0x33
 //? switch kind: 0 1 2 3
+//? uses other+0x40: field_of_it
 ```
 
 The build stops if the compiler removed what a line speaks of. A function
 with a `mem` line uses no global variable.
+
+A `uses` line without a function says that nobody uses that place.
 
 The binaries and their answers are in `bin/`, with the compiler, the flags
 and each file's hash in `bin/built.json`. Building needs Clang, LLVM's
@@ -97,6 +109,7 @@ the question as closely as you can: a pattern hides what it matches.
 | `src/` | the programs |
 | `retruth/build.py` | the targets, the build and its answers |
 | `retruth/coff.py` | the same for Windows |
+| `retruth/obj.py` | the same for object files |
 | `retruth/tools.py` | rda and gd as one; every difference between them |
 | `retruth/check.py` | the questions |
 | `retruth/real.py` | a real program's functions |

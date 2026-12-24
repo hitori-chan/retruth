@@ -1,0 +1,109 @@
+{
+ "args": {
+  "many": [17, 34, 51, 68, 85, 102, 119, 136, 153, 170]
+ },
+ "at": {},
+ "base": 0,
+ "calls": {
+  "call_many": [8060],
+  "entry_of": [7832, 7996],
+  "far": [7848, 8008],
+  "follow": [8076],
+  "forgotten": [],
+  "kind": [8040],
+  "many": [6972],
+  "mark": [7736, 7776, 7972],
+  "near": [7816, 8020],
+  "pick": [7800, 7984],
+  "pointed": [],
+  "select": [7760, 7864, 7960],
+  "selected": [8072],
+  "start": [],
+  "tally": [6728, 7752],
+  "walk": [6428, 6440, 8052]
+ },
+ "class": {},
+ "const": {
+  "0x12345": ["far"],
+  "0x54321": ["near"]
+ },
+ "data": {
+  "count": [8960, 4],
+  "current": [8704, 8],
+  "hook": [9216, 8],
+  "table": [8448, 16]
+ },
+ "functions": {
+  "call_many": [6912, 80, 0],
+  "entry_of": [5376, 20, 0],
+  "far": [4096, 12, 0],
+  "follow": [5120, 12, 0],
+  "forgotten": [7424, 16, 0],
+  "kind": [7680, 208, 0],
+  "many": [6656, 164, 0],
+  "mark": [4864, 20, 0],
+  "near": [4352, 20, 0],
+  "pick": [4608, 24, 0],
+  "pointed": [7168, 12, 0],
+  "select": [5632, 16, 0],
+  "selected": [5888, 16, 0],
+  "start": [7936, 188, 0],
+  "tally": [6144, 24, 0],
+  "walk": [6400, 68, 0]
+ },
+ "imports": {},
+ "mem": {
+  "follow": [
+   ["read", 80, 8],
+   ["read", 0, 4]
+  ],
+  "mark": [
+   ["write", 4, 2]
+  ],
+  "pick": [
+   ["read", 60, 4],
+   ["read", 24, 1]
+  ]
+ },
+ "sections": {
+  ".bss.count": [8960, 4],
+  ".bss.current": [8704, 8],
+  ".data.hook": [9216, 8],
+  ".data.table": [8448, 16],
+  ".eh_frame": [9472, 416],
+  ".rodata.kind": [8192, 10],
+  ".text.call_many": [6912, 80],
+  ".text.entry_of": [5376, 20],
+  ".text.far": [4096, 12],
+  ".text.follow": [5120, 12],
+  ".text.forgotten": [7424, 16],
+  ".text.kind": [7680, 208],
+  ".text.many": [6656, 164],
+  ".text.mark": [4864, 20],
+  ".text.near": [4352, 20],
+  ".text.pick": [4608, 24],
+  ".text.pointed": [7168, 12],
+  ".text.select": [5632, 16],
+  ".text.selected": [5888, 16],
+  ".text.start": [7936, 188],
+  ".text.tally": [6144, 24],
+  ".text.walk": [6400, 68]
+ },
+ "stops": [],
+ "strings": {},
+ "stubs": [],
+ "switch": {
+  "kind": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
+ },
+ "text": [4096, 8124],
+ "through": {
+  "pointed": ["start"]
+ },
+ "uses": {
+  "count": ["tally"],
+  "current": ["select", "selected"],
+  "hook": ["start"],
+  "table": ["entry_of"]
+ },
+ "vtables": {}
+}

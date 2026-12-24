@@ -64,6 +64,19 @@
    ]
   ]
  },
+ "objects": {
+  "o": [
+   "-fno-pic",
+   "-fno-function-sections",
+   "-fno-data-sections",
+   "-fno-asynchronous-unwind-tables",
+   "-fno-unwind-tables"
+  ],
+  "pic.o": [
+   "-fPIC",
+   "-funwind-tables"
+  ]
+ },
  "windows": {
   "targets": {
    "win64": [
@@ -230,6 +243,30 @@
   "winarm64/library.exe": "4c6eb20f3dcb6bcdb68463b28cafc3c0c9d964197d35f0bae1612b5ac5f7571b",
   "win64/offsets.exe": "6a335002eff4fb574f6139a7edd96caf264c17da4a2b8e3e9b8976a1684d3e68",
   "win32/offsets.exe": "f347b9a193aad8a4b776255b22e9d7269f420d58e5d46f1bda79bef86af004fb",
-  "winarm64/offsets.exe": "fcd19faeb0e83630986108ea6a8ee0fc904d1ef3f9ed2959c2523bb64ccc43a6"
+  "winarm64/offsets.exe": "fcd19faeb0e83630986108ea6a8ee0fc904d1ef3f9ed2959c2523bb64ccc43a6",
+  "x64/ends.o": "81b9856d3b44ca36b976842f6ab6d0c84f2dc92138f5050ea3ad66ac41735219",
+  "x64/ends.pic.o": "e469e29a72d231b449802f6d9bf5bcfceda8ff7f6184a7628b5784c8fc635436",
+  "arm64/ends.o": "3be7695b2b7c5d2098abd35d7a6fff5018ddb872d222c4a7ef8e241ef3863981",
+  "arm64/ends.pic.o": "4a168c6291aef066770e5241d1a0d567e8f4fa3123c50d994a969cd680fc9c1f",
+  "riscv64/ends.o": "70572a8e4b6901ad7bce9a2d62e3b98f82eee405b2f1dbb0d43aa86168f2d315",
+  "riscv64/ends.pic.o": "9409d71a8da6b49dbbdd324462da57291bd4e59687d8d37c1e05bdf6e50ed559",
+  "x64/library.o": "4dca21c957cfe15b5d8eeec2e14d60557b42149e9f73c4be12d3d5e0e2bca366",
+  "x64/library.pic.o": "8b90e01194b6f4f4ee771f6e588a618b33eddf7a15d2e08021032b8026a14ecc",
+  "arm64/library.o": "7b6003a4ada947cb9e773bbc7d260beff973bc1574f94c42f572159a189bdd53",
+  "arm64/library.pic.o": "2ef9331b9adc4fd6b36f245016853c0fdbeb8e448c19410a387e57941006a6d5",
+  "riscv64/library.o": "02b4ca0986539262a958100214912e63808f51cf1338c8b309076458210a7cd4",
+  "riscv64/library.pic.o": "9aad87a54b9b76e4e13a5550d700bb06ffebdd7773d2b4000a112dbe26083105",
+  "x64/objects.o": "6c29918e63c9de7c4a1508f274fca40d2162d8cc131c0f3f5e71dd56d5f9eb5f",
+  "x64/objects.pic.o": "debd1bdfddbaf04fd11d92a8050f0082793a87902f2956f52d6ecc5f48f72fb4",
+  "arm64/objects.o": "3d1d5a9d3bc7feb34bad28207198cff8cf97ddc1ca0c91999f9bcdebea80f3b9",
+  "arm64/objects.pic.o": "a3816470a0fe3a94fd6ec2f54a8254fec5832144e664987b0c6172cfe60558cd",
+  "riscv64/objects.o": "4fc2fe1b3af33581266c314b02d792a8bb7828ff4be28e8764d1ed863f40af3e",
+  "riscv64/objects.pic.o": "e93fcb8fa00252d2a5650a6bde50c1488101e2a8e31b0419f431096eaeb1bf20",
+  "x64/offsets.o": "707df34b2f808efe94bfc94cd5a1b0409d3cd5596a2f72467dfe86d99162cb8d",
+  "x64/offsets.pic.o": "191f538aceef04296914bd510b8cccd1114afa9f0590bc6faba277d16662a49d",
+  "arm64/offsets.o": "2aa289405c3e6d3a222a2f40290622117fc7d36280e31d4ba093aec2eb1f3f23",
+  "arm64/offsets.pic.o": "ca2a3afbb8c81742dfb4b0a17910f25b784847024cd368cbe022ab3ac82df243",
+  "riscv64/offsets.o": "22aaeffebd950376d848ff7a56bf11bb03ba0f3ecda07c49cf07e2607ebea1df",
+  "riscv64/offsets.pic.o": "792e92ace3e574bdf52d9c049644e52efffa8857f9699d4ec41737dc9fd51567"
  }
 }
