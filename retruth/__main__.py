@@ -14,6 +14,13 @@ from .real import real
 from .tools import TOOLS, ToolError
 
 
+def covers(gap: str, question: str) -> bool:
+    """Whether the known gap is about the question: `*` is any text, and it
+    may name several things (`x64/ends.* calls start|stop`)."""
+    *head, names = gap.split(" ", 2)
+    return any(fnmatch.fnmatchcase(question, " ".join([*head, name])) for name in names.split("|"))
+
+
 def run(name: str, filters: list[str]) -> int:
     known = tomllib.loads((ROOT / "known" / f"{name}.toml").read_text()).get("known", {})
     files = sorted(p.with_suffix("") for p in (ROOT / "bin").glob("*/*.json"))
@@ -42,7 +49,7 @@ def run(name: str, filters: list[str]) -> int:
             for question, problem in results:
                 full = f"{where} {question}"
                 asked.append(full)
-                gap = next((k for k in known if fnmatch.fnmatchcase(full, k)), None)
+                gap = next((k for k in known if covers(k, full)), None)
                 if problem and gap:
                     used.add(gap)
                     count["known"] += 1
@@ -56,7 +63,7 @@ def run(name: str, filters: list[str]) -> int:
     finally:
         tool.end()
     for gap in known.keys() - used:  # answered now: take it off the list
-        if any(fnmatch.fnmatchcase(q, gap) for q in asked):
+        if any(covers(gap, q) for q in asked):
             bad += 1
             print(f"FIXED  {gap}: remove it from known/{name}.toml")
     print(f"{count['right']} right, {count['wrong']} wrong, {count['known']} known gaps")

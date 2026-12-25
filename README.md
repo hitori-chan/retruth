@@ -109,7 +109,8 @@ is built for those two alone.
 ```
 
 A gap needs a reason and the version of IDA or Ghidra it was seen with. Name
-the question as closely as you can: a pattern hides what it matches.
+the question as closely as you can, several names as `calls get|put`: a
+pattern hides what it matches.
 
 ## Layout
 
