@@ -1,17 +1,25 @@
 # retruth
 
-Checks what [rda](../rda) and [gd](../gd) say about programs whose answers
-are known: which functions there are, who calls them, who uses a variable
-or a constant, what a call passes, which members a function reads. It
-tests answers, not decompiled C.
+A test suite for two command lines that answer questions about a binary:
+[rda](https://github.com/hitori-chan/rda), which asks IDA, and
+[gd](https://github.com/hitori-chan/gd), which asks Ghidra. It asks them
+about programs whose answers are known: which functions there are, who
+calls them, who uses a variable or a constant, what a call passes, which
+members a function reads. It tests answers, not decompiled C, and what the
+two tools make of IDA's and Ghidra's analysis, not one against the other.
 
 ## Use
 
 ```
+git clone https://github.com/hitori-chan/retruth && cd retruth
 python -m retruth run rda              # every program
 python -m retruth run gd x64/ so       # those whose TARGET/PROGRAM has one of these
-RDA=~/repo/rda/target/debug/rda python -m retruth run rda
+RDA=/path/to/rda python -m retruth run rda
 ```
+
+It needs Python 3.11 or later, nothing installed with it, and the tool
+it asks: `rda` with IDA, or `gd` with Ghidra, on the `PATH` or named by
+`RDA` or `GD`.
 
 The small programs leave out what real ones have: cold parts, a C runtime,
 thousands of functions. For those,
@@ -24,10 +32,9 @@ python -m retruth real rda a.out       # one that has its symbols
 takes a program's symbols away and compares the functions a tool finds with
 them. It needs LLVM's tools, and no program or answer of it goes in here.
 
-A run needs Python 3.11 and the tool. It works in a scratch directory of
-its own, never in your databases or projects. Each wrong answer is a
-line; the exit code is 1 if there is one that `known/` doesn't list, or
-one it lists that is now right.
+A run works in a scratch directory of its own, never in your databases
+or projects. Each wrong answer is a line; the exit code is 1 if there is
+one that `known/` doesn't list, or one it lists that is now right.
 
 ## Where the answers come from
 
@@ -83,10 +90,12 @@ with a `mem` line uses no global variable.
 
 A `uses` line without a function says that nobody uses that place.
 
-The binaries and their answers are in `bin/`, with the compiler, the flags
-and each file's hash in `bin/built.json`. Building needs Clang, LLVM's
-tools, lld (Rust's will do, `lld-link` with it), and Rust with its x86-64 and arm64 Linux
-targets.
+The binaries and their answers are in `bin/`, with the compiler, the
+flags and each file's hash in `bin/built.json`. Building needs Clang,
+LLVM's tools, lld (Rust's will do, `lld-link` with it), and Rust with
+its x86-64 and arm64 Linux targets. The same bytes come out with the
+versions `built.json` names; `python -m retruth verify` checks the
+files against it.
 
 `strings.rs` is there for its literals, which have no NUL between them. It
 is built for those two alone.
@@ -113,3 +122,8 @@ the question as closely as you can: a pattern hides what it matches.
 | `retruth/tools.py` | rda and gd as one; every difference between them |
 | `retruth/check.py` | the questions |
 | `retruth/real.py` | a real program's functions |
+
+## License
+
+[GPL-3.0](LICENSE) or later. retruth is an independent project, not
+affiliated with Hex-Rays or the NSA.
