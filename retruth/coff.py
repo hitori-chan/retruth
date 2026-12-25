@@ -37,6 +37,7 @@ def kinds(program: str) -> list[str]:
 
 LINK = ["/nologo", "/nodefaultlib", "/debug:none", "/opt:noref,noicf", "/Brepro"]
 MACHINE = {"win64": "i386:x86-64", "win32": "i386", "winarm64": "arm64"}
+THUNK = {"win64": 6, "win32": 6, "winarm64": 12}  # the linker's jump to an import, in bytes
 
 
 class Object:
@@ -186,7 +187,7 @@ def answers(run, tmp: Path, target: str, never: set[str], nops: dict[int, int]) 
         "vtables": vtables,
         "text": list(text),
         "functions": {n: (at, size, unrun(n, at, size)) for n, (at, size) in functions.items()},
-        "stubs": sorted((at, 6) for at in others),
+        "stubs": sorted((at, THUNK[target]) for at in others),
         "data": data,
         "calls": {f: sorted(set(at)) for f, at in calls.items()},
         "through": {f: fs for f, fs in through.items() if fs},
