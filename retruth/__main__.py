@@ -1,4 +1,4 @@
-"""python -m retruth build | run TOOL [FILTER...] | real TOOL PROGRAM [DEBUG-FILE]"""
+"""python -m retruth build | verify | run TOOL [FILTER...] | real TOOL PROGRAM [DEBUG-FILE]"""
 
 import fnmatch
 import json
@@ -68,6 +68,8 @@ def main() -> int:
         case ["build"]:
             build.main()
             return 0
+        case ["verify"]:
+            return 1 if build.verify() else 0
         case ["run", name, *filters] if name in TOOLS:
             return run(name, filters)
         case ["real", name, program, *debug] if name in TOOLS and len(debug) < 2:
