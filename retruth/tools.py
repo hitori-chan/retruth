@@ -161,8 +161,10 @@ class Tool:
     def slots(self, name: str) -> dict[int, int | str]:
         """Where each slot of a class's vtables is, and the function it holds:
         its address, or what the tool says that is none."""
-        rows = self.rows("class", "slots", name)
-        return {self._address(r["cell"]): self._address(r["address"]) for r in rows}
+        # a slot has its function's name alone
+        at = {r["name"]: self._address(r["address"]) for r in self.rows("fn", "ls")}
+        slots = self.rows("class", "slots", name)
+        return {self._address(r["address"]): at.get(r["target"], r["target"]) for r in slots}
 
 
 class ToolError(Exception):
@@ -182,12 +184,6 @@ class Rda(Tool):
         # a virtual call that may reach the function says so: it is no answer
         return [r for r in super().rows(*args) if not (args[:2] == ("xref", "to") and "slot" in r)]
 
-    def slots(self, name: str) -> dict[int, int | str]:
-        # a slot has its function's name alone
-        at = {r["name"]: self._address(r["address"]) for r in self.rows("fn", "ls")}
-        slots = self.rows("class", "slots", name)
-        return {self._address(r["address"]): at.get(r["target"], r["target"]) for r in slots}
-
 
 class Gd(Tool):
     name = "gd"
@@ -196,7 +192,6 @@ class Gd(Tool):
         "XDG_CACHE_HOME": "cache",
         "XDG_CONFIG_HOME": "config",
         "GD_PROJECTS_DIR": "projects",
-        "GHIDRA_PROJECTS_DIR": "projects",  # gd up to 0.13
     }
 
     def rows(self, *args) -> list[dict]:
