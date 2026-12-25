@@ -372,8 +372,8 @@ def not_returning(said: dict) -> set[str]:
     return {*said["stops"], *(f for f, stops in said["imports"].items() if stops)}
 
 
-def build(src: Path, target: str, kind: str) -> tuple[str, str]:
-    """The file's name under `bin/`, and its hash."""
+def build(src: Path, target: str, kind: str) -> dict[str, str]:
+    """The program and its answers: each file's name under `bin/`, and its hash."""
     windows, objects = target in coff.TARGETS, kind in obj.KINDS
     flags = (coff.TARGETS if windows else TARGETS)[target][0]
     if src.suffix == ".cpp":
@@ -410,9 +410,10 @@ def build(src: Path, target: str, kind: str) -> tuple[str, str]:
             run("llvm-strip", "--strip-all", *keep, tmp / "a", "-o", out)
     text = json.dumps(truth, indent=1, sort_keys=True)
     text = re.sub(r"\[\s+([^\[\]{}]*?)\s+\]", lambda m: "[" + re.sub(r"\s+", " ", m[1]) + "]", text)
-    out.with_name(out.name + ".json").write_text(text + "\n")
+    said_in = out.with_name(out.name + ".json")
+    said_in.write_text(text + "\n")
     out.chmod(0o644)  # nobody runs one
-    return f"{target}/{out.name}", hashlib.sha256(out.read_bytes()).hexdigest()
+    return {f"{target}/{f.name}": hashlib.sha256(f.read_bytes()).hexdigest() for f in (out, said_in)}
 
 
 def main() -> None:
@@ -423,11 +424,12 @@ def main() -> None:
     jobs += [(s, t, k) for s in linked if s.suffix != ".rs" for t in coff.TARGETS for k in coff.kinds(s.stem)]
     jobs += [(s, t, k) for s in sources if s.suffix == ".c" for t in obj.TARGETS for k in obj.KINDS]
     with ThreadPoolExecutor() as pool:
-        files = dict(pool.map(lambda j: build(*j), jobs))
+        files = {name: sha for built in pool.map(lambda j: build(*j), jobs) for name, sha in built.items()}
     built = {
         "compiler": run("clang", "--version").split("\n")[0],
         "linker": run(linker(), "--version").split(" (")[0],
         "flags": FLAGS,
+        "c++": CXX_FLAGS,
         "targets": {t: flags for t, (flags, _) in TARGETS.items()},
         "kinds": KINDS,
         "objects": obj.KINDS,
@@ -445,19 +447,15 @@ def main() -> None:
         "sha256": files,
     }
     (ROOT / "bin" / "built.json").write_text(json.dumps(built, indent=1) + "\n")
-    print(f"{len(files)} files")
+    print(f"{len(jobs)} programs and their answers")
 
 
 def verify() -> int:
-    """Whether `bin/` holds what `built.json` says was built, and no more;
-    how many files don't fit."""
+    """Whether `bin/` holds the programs and the answers that `built.json`
+    says were built, and no more: how many files don't fit."""
     root = ROOT / "bin"
     said = json.loads((root / "built.json").read_text())["sha256"]
-    have = {
-        f"{p.parent.name}/{p.name}": hashlib.sha256(p.read_bytes()).hexdigest()
-        for p in root.glob("*/*")
-        if p.suffix != ".json"
-    }
+    have = {f"{p.parent.name}/{p.name}": hashlib.sha256(p.read_bytes()).hexdigest() for p in root.glob("*/*")}
     bad = sorted(k for k in said.keys() | have.keys() if said.get(k) != have.get(k))
     for k in bad:
         print(f"{k}: {'not there' if k not in have else 'not in built.json' if k not in said else 'other bytes'}")
