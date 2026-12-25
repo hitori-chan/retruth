@@ -14,4 +14,5 @@
 - After a change to `src/` or `retruth/build.py`, build and commit `bin/`
   with it.
 - Conventional commit messages with a short body, no tool attribution.
-  Before a commit: `uvx ruff check` and `uvx ruff format --check`.
+  Before a commit: `python -m retruth verify`, `uvx ruff@0.17.8 check`
+  and `uvx ruff@0.17.8 format --check`.
