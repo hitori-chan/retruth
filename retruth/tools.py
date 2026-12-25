@@ -161,9 +161,13 @@ class Tool:
     def slots(self, name: str) -> dict[int, int | str]:
         """Where each slot of a class's vtables is, and the function it holds:
         its address, or what the tool says that is none."""
+        slots = self.rows("class", "slots", name)
+        if any("value" in r for r in slots):
+            return {
+                self._address(r["address"]): self._address(r["value"]) if "value" in r else r["target"] for r in slots
+            }
         # a slot has its function's name alone
         at = {r["name"]: self._address(r["address"]) for r in self.rows("fn", "ls")}
-        slots = self.rows("class", "slots", name)
         return {self._address(r["address"]): at.get(r["target"], r["target"]) for r in slots}
 
 
