@@ -34,14 +34,19 @@ class Tool:
 
     def run(self, *args) -> str:
         which = ["-d", self.program] if self.program and args[0] != "open" else []
-        p = subprocess.run(
-            [self.command, *which, *map(str, args)],
-            check=False,
-            cwd=self.work,
-            env=self.env,
-            capture_output=True,
-            text=True,
-        )
+        limit = 3600 if args[0] == "open" else 600  # seconds: none takes as long, unless it hangs
+        try:
+            p = subprocess.run(
+                [self.command, *which, *map(str, args)],
+                check=False,
+                cwd=self.work,
+                env=self.env,
+                capture_output=True,
+                text=True,
+                timeout=limit,
+            )
+        except subprocess.TimeoutExpired:
+            raise ToolError(f"{args[0]}: no answer in {limit} s") from None
         if p.returncode:
             raise ToolError(p.stderr.strip().split("\n")[0] or f"exit code {p.returncode}")
         return p.stdout
