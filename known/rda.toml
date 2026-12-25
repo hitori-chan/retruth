@@ -66,6 +66,7 @@
 "x86/offsets.so string *" = "9.5: as x64's"
 "arm/classes.exe function _ZN2io3LogIiE5writeEj|_ZN2io4File4readEj|_ZN2io4File5closeEv|_ZN2io4File5writeEj|_ZN4Deep4nameEv|_ZN4Deep5depthEv|_ZN5Shape4nameEv|_ZN6Reader4peekEv|_ZN6Reader4readEj|_ZN6Square4areaEv|_ZN6Writer5flushEv|_ZN6Writer5writeEj|_ZThn8_N2io3LogIiE5writeEj|_ZThn8_N2io4File5writeEj|note" = "9.5: `note`, which others end with a jump to, is a part of each. rda finds such on x86 and ARM64 alone"
 "thumb/classes.exe function _ZN2io3LogIiE5writeEj|_ZN2io4File4readEj|_ZN2io4File5closeEv|_ZN2io4File5writeEj|_ZN4Deep4nameEv|_ZN4Deep5depthEv|_ZN5Shape4nameEv|_ZN6Reader4peekEv|_ZN6Reader4readEj|_ZN6Square4areaEv|_ZN6Writer5flushEv|_ZN6Writer5writeEj|_ZThn8_N2io3LogIiE5writeEj|_ZThn8_N2io4File5writeEj|note" = "9.5: as arm's"
+"thumb/classes.exe slots Writer|io::File" = "9.5: functions that IDA has as parts of others, as above"
 "mips/classes.exe function __cxa_pure_virtual" = "9.5: as arm's"
 "mips/classes.exe stops __cxa_pure_virtual" = "9.5: no function: nothing refers to it but vtables"
 "mips/classes.exe gaps" = "9.5: `__cxa_pure_virtual`, as above"

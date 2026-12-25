@@ -153,8 +153,9 @@ class Tool:
         """Each class's direct bases."""
         return {r["class"]: r.get("bases", []) for r in self.rows("class", "ls")}
 
-    def slots(self, name: str) -> dict[int, int | None]:
-        """Where each slot of a class's vtables is, and the function it holds."""
+    def slots(self, name: str) -> dict[int, int | str]:
+        """Where each slot of a class's vtables is, and the function it holds:
+        its address, or what the tool says that is none."""
         rows = self.rows("class", "slots", name)
         return {self._address(r["cell"]): self._address(r["address"]) for r in rows}
 
@@ -176,10 +177,11 @@ class Rda(Tool):
         # a virtual call that may reach the function says so: it is no answer
         return [r for r in super().rows(*args) if not (args[:2] == ("xref", "to") and "slot" in r)]
 
-    def slots(self, name: str) -> dict[int, int | None]:
+    def slots(self, name: str) -> dict[int, int | str]:
         # a slot has its function's name alone
         at = {r["name"]: self._address(r["address"]) for r in self.rows("fn", "ls")}
-        return {self._address(r["address"]): at.get(r["target"]) for r in self.rows("class", "slots", name)}
+        slots = self.rows("class", "slots", name)
+        return {self._address(r["address"]): at.get(r["target"], r["target"]) for r in slots}
 
 
 class Gd(Tool):

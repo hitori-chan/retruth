@@ -170,8 +170,7 @@ def classes(tool: Tool, truth: dict):
             continue  # abstract: the compiler made none
         try:
             got = tool.slots(name)
-            # a tool may say what a slot holds by name alone
-            wrong = [f"{at:#x}" for at, f in want if at not in got or got[at] not in (None, f)]
+            wrong = [f"{at:#x}" for at, f in want if got.get(at) != f]
             wrong += [f"extra {at:#x}" for at in got if at not in dict(want)]
         except ToolError as e:
             wrong = [f"refused: {e}"]
