@@ -17,7 +17,7 @@ LEADS = [".note.gnu.build-id", ".gnu_debuglink", ".gnu_debugdata"]
 
 
 def real(tool: Tool, program: Path, symbols: Path) -> int:
-    """Prints what is wrong; how much."""
+    """Prints what is wrong, and returns how much that is."""
     at, lo, hi, base = truth(program, symbols)
     with tempfile.TemporaryDirectory() as tmp:
         (Path(tmp) / "real").mkdir()
@@ -26,17 +26,16 @@ def real(tool: Tool, program: Path, symbols: Path) -> int:
         tool.open(bare, base)
     found = {a for a in tool.functions() if lo <= a < hi}
     try:
-        gaps = [a for a in tool.gaps() if lo <= a < hi]
+        gaps = [f"{a:#x}" for a in tool.gaps() if lo <= a < hi]
     except ToolError as e:
-        print(f"WRONG  gaps: refused: {e}")
-        gaps = []
+        gaps = [f"refused: {e}"]
     tool.close()
     whole = {a: n for a, n in at.items() if ".cold" not in n}
     wrong = {
         "missing": [f"{a:#x} {n}" for a, n in whole.items() if a not in found],
         "a part of a function": [f"{a:#x} {at[a]}" for a in found if a in at and a not in whole],
         "no function": [f"{a:#x}" for a in found if a not in at],
-        "gap": [f"{a:#x}" for a in gaps],
+        "gap": gaps,
     }
     for what, rows in wrong.items():
         for row in sorted(rows):

@@ -11,7 +11,7 @@ from pathlib import Path
 from . import ROOT, build
 from .check import check
 from .real import real
-from .tools import TOOLS, ToolError
+from .tools import TOOLS, Tool, ToolError
 
 
 def covers(gap: str, question: str) -> bool:
@@ -19,6 +19,18 @@ def covers(gap: str, question: str) -> bool:
     may name several things (`x64/ends.* calls start|stop`)."""
     *head, names = gap.split(" ", 2)
     return any(fnmatch.fnmatchcase(question, " ".join([*head, name])) for name in names.split("|"))
+
+
+def results(tool: Tool, file: Path) -> list[tuple[str, str | None]]:
+    """What `check` says of one program."""
+    truth = json.loads(file.with_name(file.name + ".json").read_text())
+    try:
+        tool.open(file, truth["base"], truth.get("sections"))
+        return list(check(tool, truth))
+    except ToolError as e:
+        return [("opens", f"refused: {e}")]
+    finally:
+        tool.close()
 
 
 def run(name: str, filters: list[str]) -> int:
@@ -34,19 +46,9 @@ def run(name: str, filters: list[str]) -> int:
         print(tool.version())
         for file in files:
             t = time.monotonic()
-            truth = json.loads(file.with_name(file.name + ".json").read_text())
             where = f"{file.parent.name}/{file.name}"
-            try:
-                tool.open(file, truth["base"], truth.get("sections"))
-            except ToolError as e:
-                results = [("opens", str(e))]
-            else:
-                try:
-                    results = list(check(tool, truth))
-                finally:
-                    tool.close()
-            wrong = 0
-            for question, problem in results:
+            wrong, rows = 0, results(tool, file)
+            for question, problem in rows:
                 full = f"{where} {question}"
                 asked.append(full)
                 gap = next((k for k in known if covers(k, full)), None)
@@ -59,7 +61,7 @@ def run(name: str, filters: list[str]) -> int:
                 else:
                     count["right"] += 1
             count["wrong"] += wrong
-            print(f"{where}: {len(results) - wrong} of {len(results)}, {time.monotonic() - t:.0f} s")
+            print(f"{where}: {len(rows) - wrong} of {len(rows)}, {time.monotonic() - t:.0f} s")
     finally:
         tool.end()
     for gap in known.keys() - used:  # answered now: take it off the list
@@ -90,4 +92,7 @@ def main() -> int:
     return 2
 
 
-sys.exit(main())
+try:
+    sys.exit(main())
+except ToolError as e:  # of a question that all the others need
+    sys.exit(str(e))

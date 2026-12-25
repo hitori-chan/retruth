@@ -4,7 +4,7 @@ from collections import Counter
 
 from .tools import Tool, ToolError
 
-NOWHERE = 0x7EEE0000
+NOWHERE = 0x7EEE0000  # in none of the programs
 
 
 def check(tool: Tool, truth: dict):
@@ -32,7 +32,11 @@ def check(tool: Tool, truth: dict):
         except ToolError as e:
             return question, f"refused: {e}"
 
-    found = tool.functions()
+    try:
+        found, stopping = tool.functions(), tool.stops()
+    except ToolError as e:
+        yield "functions", f"refused: {e}"
+        return
     for name, (at, size, no_code) in truth["functions"].items():
         got = found.get(at)
         wrong = "missing" if got is None else f"{got} bytes, not {size}"
@@ -43,7 +47,7 @@ def check(tool: Tool, truth: dict):
     extra = [hex(a) for a in found if lo <= a < hi and a not in mine and not stub(a)]
     yield "function (no others)", f"extra {', '.join(extra)}" if extra else None
 
-    stops = {holder(a) for a in tool.stops() if lo <= a < hi and not stub(a)}
+    stops = {holder(a) for a in stopping if lo <= a < hi and not stub(a)}
     for name in truth["stops"]:
         yield f"stops {name}", None if name in stops else "said to return"
     extra = sorted(stops - set(truth["stops"]))
@@ -59,11 +63,11 @@ def check(tool: Tool, truth: dict):
     def gaps():
         return differ([], [_loc(a, functions) for a in tool.gaps() if lo <= a < hi and not stub(a)])
 
-    def nowhere():  # above everything in the file
+    def nowhere():
         try:
             return f"an answer: {tool.refs(NOWHERE)}"
-        except ToolError:
-            return None
+        except ToolError as e:  # for the address, which it names, and not for a failure of its own
+            return None if tool.at(NOWHERE)[2:] in str(e).lower() else f"refused: {e}"
 
     yield ask("gaps", gaps)
     yield "an address that isn't there", nowhere()

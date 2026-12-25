@@ -18,7 +18,11 @@ class Tool:
     dirs: ClassVar[dict[str, str]]  # what keeps it out of the user's own files
 
     def __init__(self):
-        self.command = os.environ.get(self.name.upper(), self.name)
+        wanted = os.environ.get(self.name.upper(), self.name)
+        found = shutil.which(wanted)
+        if not found:
+            raise SystemExit(f"no {wanted}: put {self.name} on the PATH, or its path in {self.name.upper()}")
+        self.command = os.path.abspath(found)  # it runs in another directory
         # not under a directory whose name starts with a dot: Ghidra refuses it
         self.dir = Path(tempfile.mkdtemp(prefix="retruth-"))
         self.work = self.dir / "work"
@@ -39,7 +43,7 @@ class Tool:
             text=True,
         )
         if p.returncode:
-            raise ToolError(p.stderr.strip().split("\n")[0])
+            raise ToolError(p.stderr.strip().split("\n")[0] or f"exit code {p.returncode}")
         return p.stdout
 
     def rows(self, *args) -> list[dict]:
@@ -67,15 +71,15 @@ class Tool:
         return int(info["imagebase"], 16)
 
     def close(self) -> None:
-        self.run("close", "-q")
+        try:
+            self.run("close", "-q")
+        except ToolError:
+            pass  # it didn't open, or is closed already
 
     def end(self) -> None:
         """Leaves nothing behind: no process of the tool's, and no files."""
-        self.program = ""  # it may not have opened
-        try:
-            self.close()
-        except ToolError:
-            pass  # closed already
+        self.program = ""
+        self.close()
         shutil.rmtree(self.dir)
 
     # ── the questions; addresses are the file's own ──
@@ -121,8 +125,10 @@ class Tool:
         """The C of a function shows its switch's case `value`."""
         try:
             return any(r["code"] for r in json.loads(self.run("dec", self.at(address), "--case", value, "--json")))
-        except ToolError:
-            return False
+        except ToolError as e:
+            if str(value) in str(e):
+                return False  # it names the case that isn't there
+            raise
 
     def gaps(self) -> list[int]:
         """Where code is that no function holds, but for padding."""
