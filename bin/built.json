@@ -1,6 +1,6 @@
 {
  "compiler": "clang version 23.1.7",
- "linker": "LLD 23.1.5",
+ "linker": "LLD 23.1.8",
  "flags": [
   "-O2",
   "-ffreestanding",
@@ -133,7 +133,7 @@
   ]
  },
  "rust": {
-  "compiler": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "compiler": "rustc 1.101.0 (4fe83d837 2026-12-22)",
   "flags": [
    "--crate-type=lib",
    "--edition=2024",
@@ -309,13 +309,13 @@
   "ppc32/offsets.so.json": "0403deaa5ac9a34ed61bd85d0e0b200d4fb48ca9572a668f589f41c4ed5b0508",
   "ppc32/offsets.exe": "450398b23df0ef1ce98257e09969d2171f112eea2133636e8d2855e945062954",
   "ppc32/offsets.exe.json": "20dce1e3beb23977a43353d48212c48a4d2d12fe17de8d419105cb60448a1437",
-  "x64/strings.so": "b4bcf3c98622400e382f633fe6d5f42bcc1d9dc220a7387fd2079397f2c52048",
-  "x64/strings.so.json": "f26ba6153fc75549552c3be525181af5f76754453145bd2f09c229fe3ade841b",
-  "x64/strings.exe": "a0cc89579827b4f61dd5d09cccb7f4027494500a6906309ef2ea89e41cafbccd",
+  "x64/strings.so": "1eff565fa06aeb19f6cb9748faca5caead500ca3c6fb2dbe3d116fe28ca0bcf6",
+  "x64/strings.so.json": "49419754e09167facb6ef424c30d9820023162a568a87b28584217fc2b814a48",
+  "x64/strings.exe": "5e1c6ea80ee08683d22f76bd94a174e9196c39ed1c99662aff00cac22f288f5e",
   "x64/strings.exe.json": "bb8287043a45122174adfdbdd05242f972236e3eb2f6251fe326c42d95ed8e62",
-  "arm64/strings.so": "0111cd8153d24f8affb5b99ee74551824a30e9b856e0a55dc56c355ff413ea43",
-  "arm64/strings.so.json": "bc2867fa9e20996a6670bdbec9132a630d17413fb3ac3f9c1868c815e5d09348",
-  "arm64/strings.exe": "a7497e895473043a41d52ffc2f2ba3aec6af82d51b99de86fc37bc92d208ac10",
+  "arm64/strings.so": "1767cade02a3c879e314dfa2dfa35d355cf1c93156dd2976d5f1c34eaa31db91",
+  "arm64/strings.so.json": "eca987aa5592cd1769386519819948e1171fb4f830b2328f0b113a49d91c2cfe",
+  "arm64/strings.exe": "ae4ab5767f5f40de592fc13ad47916f25b02edbc5ca14de18aa3bbc180979668",
   "arm64/strings.exe.json": "245baf2227766b12b5ffb1ce1540524c3d1275611de2ff58fbb4fe7a0de0c933",
   "win64/classes.dll": "20609e817579882df68654845f9cd527c2a83584c723bd495ff76028cb77d88d",
   "win64/classes.dll.json": "e96cc68ed1d4ef29a2f56c03651c708265e4f48835cb6b3036708ab80080d9c0",
