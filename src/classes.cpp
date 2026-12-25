@@ -1,7 +1,7 @@
-// Classes without a runtime library: one base, several, one behind another
-// that has two, a template's, an abstract one, and calls of their methods
-// through a pointer. What the RTTI says of each is a `class` line: its direct
-// bases, in order.
+// Classes without a runtime library: with one base, with two, with a base that
+// has two, a template's, an abstract one, and calls of their methods through a
+// pointer. A `class` line has each one's direct bases in order, as its type
+// information does.
 //? class Reader:
 //? class Writer:
 //? class io::File: Reader Writer

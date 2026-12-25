@@ -1,7 +1,7 @@
 /* Accesses at an offset from a pointer, in every way a compiler makes one:
  * far ones, loops that step the pointer, one of two pointers, copies, an
- * array's first element, reads nothing uses. No two functions have an offset
- * in common; those with no line touch their own frame alone. */
+ * array's first element, reads nothing uses. An offset that a line names is
+ * in no other function. */
 typedef unsigned char u8; typedef unsigned short u16; typedef unsigned int u32; typedef unsigned long long u64;
 #define AT(p, n, T) (*(T volatile *)((char *)(p) + (n)))
 void *g_root; void *g_tab[8];
@@ -87,7 +87,7 @@ int atom_cas(u8 *p, u32 e) { return __atomic_compare_exchange_n((u32 *)(p + 0x84
 double r_double(void *p) { return AT(p, 0x858, double); }
 //? at 0x864: write w_float
 void w_float(void *p, float v) { AT(p, 0x864, float) = v; }
-/* its own frame, plain and realigned */
+/* its own frame, plain and realigned: no pointer's, so no line */
 u32 stack_obj(void) { u8 s[0xa00]; put(s); return AT(s, 0x8c4, u32); }
 u32 stack_aligned(void) { _Alignas(64) u8 s[0xa00]; put(s); return AT(s, 0x8d4, u32); }
 void stack_aligned_w(int n) { _Alignas(128) u8 s[0xa00]; AT(s, 0x8e4, u32) = n; put(s); }
@@ -134,7 +134,7 @@ void unused(void *p) { (void)AT(p, 0x1304, u32); }
 //? at 0x1314: read unused_loop
 void unused_loop(void *p, int n) { while (n--) (void)AT(p, 0x1314, u32); }
 /* text and blocks copied */
-#ifdef __PIC__ // by functions a file without symbols has no name for
+#ifdef __PIC__ // by imports, which keep their names in a file without symbols
 extern void *memcpy(void *, const void *, unsigned long); extern void *memset(void *, int, unsigned long);
 //? at 0x1408: write text_in
 void text_in(u8 *p) { __builtin_memcpy(p + 0x1404, "hello, world of text", 21); }

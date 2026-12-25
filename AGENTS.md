@@ -11,8 +11,8 @@
   nowhere else. Before adding a line there, ask whether one of the tools
   should change instead.
 - A gap goes in `known/` with a reason, never out of the questions.
-- After a change to `src/` or `retruth/build.py`, build and commit `bin/`
-  with it.
+- After a change to `src/` or to what builds it (`retruth/build.py`,
+  `coff.py`, `obj.py`), build and commit `bin/` with it.
 - Conventional commit messages with a short body, no tool attribution.
   Before a commit: `python -m retruth verify`, `uvx ruff@0.17.8 check`
   and `uvx ruff@0.17.8 format --check`.

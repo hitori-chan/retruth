@@ -22,16 +22,16 @@ TARGETS = {
     ),
 }
 KINDS = {
-    # as programs come: a library that imports and exports, and a program that
-    # says nothing of where its addresses are, but on ARM64, which wants that
+    # as programs come: a library that imports and exports, and a program
+    # without base relocations, but for ARM64, whose programs must have them
     "dll": (["-DIMPORTS"], ["/dll", "/noentry", "/export:start"]),
     "exe": (["-U__PIC__"], ["/entry:start", "/subsystem:console"]),
 }
 
 
 def kinds(program: str) -> list[str]:
-    """`offsets` is a library for the calls of `memcpy` and the like in it,
-    which are no other on Windows."""
+    """`offsets` as a library has calls of `memcpy` and the like besides,
+    which would be nothing new on Windows."""
     return ["exe"] if program == "offsets" else list(KINDS)
 
 

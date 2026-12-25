@@ -19,7 +19,8 @@ from pathlib import Path
 from . import ROOT, coff, obj
 
 # Each target's Clang flags, and the relocations its linker writes for a call.
-# Two make comparisons of a switch as small as ours, unless told otherwise.
+# For ARM64 and PowerPC, Clang makes comparisons of a switch as small as ours,
+# unless told otherwise.
 TARGETS = {
     "x64": (["--target=x86_64-linux-gnu"], {"R_X86_64_PLT32"}),
     "x86": (["--target=i686-linux-gnu"], {"R_386_PLT32", "R_386_PC32"}),
@@ -142,14 +143,14 @@ def never_run(elf: Path, target: str, sections: dict | None = None) -> dict[int,
     return out
 
 
-def answers(elf: Path, obj: Path, target: str, never: set[str]) -> dict:
+def answers(elf: Path, unlinked: Path, target: str, never: set[str]) -> dict:
     """What the unstripped build says: its functions (address, size, bytes of
     it that are no code, where those named in `never` don't return), its
     variables (address, size), the sites that call each function, the
     functions that may call it through a variable, and those that use each
     variable."""
     call_types = TARGETS[target][1]
-    mine = {s["Symbol"]["Name"]["Name"] for s in readobj(obj, "--syms")["Symbols"]}
+    mine = {s["Symbol"]["Name"]["Name"] for s in readobj(unlinked, "--syms")["Symbols"]}
     d = readobj(elf, "-l", "--sections", "--syms", "-r")
     loads = [p["ProgramHeader"] for p in d["ProgramHeaders"]]
     base = min(p["VirtualAddress"] for p in loads if p["Type"]["Name"] == "PT_LOAD")
@@ -405,7 +406,7 @@ def build(src: Path, target: str, kind: str) -> dict[str, str]:
             run(linker(), *link_flags, "--emit-relocs", tmp / "a.o", "-o", tmp / "a")
             said = declared(src, target, flags + compile_flags, tmp)
             truth = answers(tmp / "a", tmp / "a.o", target, not_returning(said)) | said
-            # rustc's own `-C strip` leaves the note that says whose the program is
+            # as rustc's own `-C strip` leaves it: the compiler's name is in there
             keep = ["--keep-section=.comment"] if src.suffix == ".rs" else []
             run("llvm-strip", "--strip-all", *keep, tmp / "a", "-o", out)
     text = json.dumps(truth, indent=1, sort_keys=True)
