@@ -182,7 +182,8 @@ class Gd(Tool):
         "XDG_STATE_HOME": "state",
         "XDG_CACHE_HOME": "cache",
         "XDG_CONFIG_HOME": "config",
-        "GHIDRA_PROJECTS_DIR": "projects",
+        "GD_PROJECTS_DIR": "projects",
+        "GHIDRA_PROJECTS_DIR": "projects",  # gd up to 0.13
     }
 
     def rows(self, *args) -> list[dict]:
