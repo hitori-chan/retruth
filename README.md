@@ -14,12 +14,14 @@ reads, and doesn't compare the two tools.
 git clone https://github.com/hitori-chan/retruth && cd retruth
 python -m retruth run rda              # every program
 python -m retruth run gd x64/ so       # those whose TARGET/PROGRAM has one of these
+python -m retruth run gd -j 2          # two at once; else as many as fit in 16 GB
 RDA=/path/to/rda python -m retruth run rda
 ```
 
 It needs Python 3.11 or later, with no packages, and the tool it asks:
 `rda` with IDA, or `gd` with Ghidra, on the `PATH` or named by `RDA` or
-`GD`. A program takes some seconds.
+`GD`. All of them take rda some two minutes, with the temporary directory
+(`TMPDIR`) in memory: on a disk, several times that.
 
 The small programs leave out what real ones have: cold parts, a C runtime,
 thousands of functions. For those, `real` takes the symbols away from a
@@ -33,8 +35,8 @@ python -m retruth real gd /usr/bin/find find.debug  # one that has them in a deb
 It needs LLVM's tools. Such a program is for your own use: neither it nor
 its answers go into this repository.
 
-A run works in a temporary directory of its own, never in your databases
-or projects, and deletes it at the end. Each wrong answer is a line; the
+A run works in temporary directories of its own, never in your databases
+or projects, and deletes them at the end. Each wrong answer is a line; the
 exit code is 1 if there is one that `known/` doesn't list, or one it lists
 that is now right. A tool that fails is wrong too.
 

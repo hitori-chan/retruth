@@ -16,6 +16,8 @@ from typing import ClassVar
 class Tool:
     name = ""
     dirs: ClassVar[dict[str, str]]  # what keeps it out of the user's own files
+    more: ClassVar[dict[str, str]] = {}  # other settings it runs with
+    jobs = 1  # how many programs at once, if none says: what a machine with 16 GB has room for
 
     def __init__(self):
         wanted = os.environ.get(self.name.upper(), self.name)
@@ -27,7 +29,7 @@ class Tool:
         self.dir = Path(tempfile.mkdtemp(prefix="retruth-"))
         self.work = self.dir / "work"
         self.work.mkdir()
-        self.env = os.environ | {k: str(self.dir / v) for k, v in self.dirs.items()}
+        self.env = os.environ | self.more | {k: str(self.dir / v) for k, v in self.dirs.items()}
         self.program = ""
         self.base = 0
         self.places = []  # an object file's sections: the answers' address, the size, the tool's address
@@ -77,7 +79,7 @@ class Tool:
 
     def close(self) -> None:
         try:
-            self.run("close", "-q")
+            self.run("close", "-q", "--no-save")
         except ToolError:
             pass  # it didn't open, or is closed already
 
@@ -177,6 +179,7 @@ class ToolError(Exception):
 
 class Rda(Tool):
     name = "rda"
+    jobs = 6
     dirs: ClassVar = {
         "XDG_DATA_HOME": "data",
         "XDG_CACHE_HOME": "cache",
@@ -191,6 +194,8 @@ class Rda(Tool):
 
 class Gd(Tool):
     name = "gd"
+    jobs = 3
+    more: ClassVar = {"GHIDRA_HEADLESS_MAXMEM": "1G"}
     dirs: ClassVar = {
         "XDG_STATE_HOME": "state",
         "XDG_CACHE_HOME": "cache",
